@@ -1,0 +1,13 @@
+{
+  "name": "spark-engineers-desk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An offline engineering workbench and farewell gift for a CCE student",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
