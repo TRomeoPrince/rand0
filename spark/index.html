@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f4">
+  <meta name="description" content="SPARK is an offline-first desk for exploring signals, circuits, networks and digital logic. A gift for a curious CCE engineer.">
+  <title>SPARK — The Engineer's Desk</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="module" src="assets/app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to workspace</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#home" data-view-switch="home" aria-label="SPARK — home">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span><strong>SPARK<span class="brand-period">.</span></strong><small>THE ENGINEER'S DESK</small></span>
+      </a>
+      <div class="sidebar-caption">YOUR WORKSPACE</div>
+      <nav class="side-nav" aria-label="Instruments">
+        <button type="button" class="nav-item active" data-view-switch="home" aria-current="page"><span class="nav-icon">◈</span> Overview <span class="nav-key">01</span></button>
+        <button type="button" class="nav-item" data-view-switch="signals"><span class="nav-icon">∿</span> Signal studio <span class="nav-key">02</span></button>
+        <button type="button" class="nav-item" data-view-switch="circuits"><span class="nav-icon">⌁</span> Circuit bench <span class="nav-key">03</span></button>
+        <button type="button" class="nav-item" data-view-switch="network"><span class="nav-icon">⌘</span> Network toolkit <span class="nav-key">04</span></button>
+        <button type="button" class="nav-item" data-view-switch="logic"><span class="nav-icon">◇</span> Logic lab <span class="nav-key">05</span></button>
+      </nav>
+      <div class="sidebar-caption">MAKE IT YOURS</div>
+      <nav class="side-nav" aria-label="Personal">
+        <button type="button" class="nav-item" data-view-switch="notebook"><span class="nav-icon">▤</span> Field notebook <span class="nav-key" id="noteCount">0</span></button>
+        <button type="button" class="nav-item" data-view-switch="letter"><span class="nav-icon">♡</span> A little letter</button>
+      </nav>
+      <div class="side-spacer"></div>
+      <div class="sidebar-note">
+        <div class="signal-dot"></div><span>ALL SYSTEMS CURIOUS</span>
+        <p>Made for learning. No account. No noise. Just ideas worth exploring.</p>
+      </div>
+      <span class="sidebar-version">GIFT EDITION <span>·</span> DEC 2026</span>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="crumb"><span>WORKSPACE</span><span class="crumb-separator">/</span><strong id="currentView">Overview</strong></div>
+        <div class="top-actions">
+          <span class="offline-indicator"><span class="online-orb"></span> PRIVATE & LOCAL</span>
+          <button type="button" class="icon-button" id="themeToggle" title="Toggle theme" aria-label="Toggle dark or light theme">☾</button>
+          <button type="button" class="command-button" id="openCommand" title="Open quick navigation"><span>⌕</span> Quick jump <kbd>Ctrl K</kbd></button>
+        </div>
+      </header>
+
+      <main id="workspace">
+        <section class="view" id="view-home" data-view="home" aria-labelledby="homeTitle">
+          <div class="home-hero">
+            <div class="hero-copy">
+              <div class="eyebrow"><span class="eyebrow-line"></span> TO THE CURIOUS MIND</div>
+              <h1 id="homeTitle">Make the <em>invisible</em><br>visible.</h1>
+              <p class="hero-lead">Every great idea starts with a question. This is your small corner of the universe to experiment, learn, and build the next thing.</p>
+              <div class="hero-actions">
+                <button class="primary-button" type="button" data-view-switch="signals">Enter the lab <span aria-hidden="true">↗</span></button>
+                <button class="text-button" type="button" data-view-switch="letter">Read your letter <span aria-hidden="true">↗</span></button>
+              </div>
+              <div class="hero-signature"><span class="signature-mark">✳</span> A farewell-for-now gift, not a goodbye.</div>
+            </div>
+            <div class="hero-visual" aria-hidden="true">
+              <div class="scope-topline"><span class="scope-pill"><i></i> LIVE PREVIEW</span><span>CH 01 · WAVEFORM</span></div>
+              <canvas id="heroScope" width="600" height="365"></canvas>
+              <div class="hero-visual-footer"><span>AMPLITUDE <b>2.0 V</b></span><span>FREQUENCY <b>35 HZ</b></span><span>TIMEBASE <b>100 MS</b></span></div>
+            </div>
+          </div>
+
+          <div class="section-heading">
+            <div><span class="overline">CHOOSE YOUR INSTRUMENT</span><h2>Four ways to explore.</h2></div>
+            <span class="section-aside">NO WRONG TURNS, ONLY DISCOVERIES <span>↗</span></span>
+          </div>
+          <div class="feature-grid">
+            <button type="button" class="feature-card" data-view-switch="signals">
+              <span class="feature-top"><span class="feature-number">01 / ANALOG</span><span class="feature-arrow">↗</span></span>
+              <span class="feature-art art-signal" aria-hidden="true"><svg viewBox="0 0 280 90" preserveAspectRatio="none"><path d="M0 45 C14 45 14 15 28 15 S42 75 56 75 S70 15 84 15 S98 75 112 75 S126 15 140 15 S154 75 168 75 S182 15 196 15 S210 75 224 75 S238 15 252 15 S266 75 280 75" /></svg></span>
+              <span class="feature-title">Signal Studio</span><span class="feature-desc">See the rhythm behind electricity, waves and communications.</span><span class="feature-footer">WAVEFORMS & OSCILLOSCOPE <span>→</span></span>
+            </button>
+            <button type="button" class="feature-card" data-view-switch="circuits">
+              <span class="feature-top"><span class="feature-number">02 / ELECTRONICS</span><span class="feature-arrow">↗</span></span>
+              <span class="feature-art art-circuit" aria-hidden="true"><svg viewBox="0 0 280 90"><path d="M20 45H72l8-16 16 32 16-32 16 32 16-32 8 16h108"/><circle cx="20" cy="45" r="5"/><circle cx="260" cy="45" r="5"/></svg></span>
+              <span class="feature-title">Circuit Bench</span><span class="feature-desc">Follow the current. Discover how components work together.</span><span class="feature-footer">OHM'S LAW & RESISTORS <span>→</span></span>
+            </button>
+            <button type="button" class="feature-card" data-view-switch="network">
+              <span class="feature-top"><span class="feature-number">03 / COMPUTING</span><span class="feature-arrow">↗</span></span>
+              <span class="feature-art art-network" aria-hidden="true"><svg viewBox="0 0 280 90"><path d="M40 45H130M150 45H242M140 45V12M140 45V78"/><circle cx="40" cy="45" r="8"/><circle cx="140" cy="45" r="13"/><circle cx="242" cy="45" r="8"/><circle cx="140" cy="12" r="6"/><circle cx="140" cy="78" r="6"/></svg></span>
+              <span class="feature-title">Network Toolkit</span><span class="feature-desc">Decode IP addresses, subnets and the architecture of connection.</span><span class="feature-footer">IPv4 & CIDR EXPLORER <span>→</span></span>
+            </button>
+            <button type="button" class="feature-card" data-view-switch="logic">
+              <span class="feature-top"><span class="feature-number">04 / DIGITAL</span><span class="feature-arrow">↗</span></span>
+              <span class="feature-art art-logic" aria-hidden="true"><svg viewBox="0 0 280 90"><path d="M45 22H90M45 67H90M177 45H238M90 12V78H135Q177 78 177 45Q177 12 135 12Z"/><circle cx="238" cy="45" r="5"/></svg></span>
+              <span class="feature-title">Logic Lab</span><span class="feature-desc">Discover how two little bits can lead to extraordinary things.</span><span class="feature-footer">GATES & TRUTH TABLES <span>→</span></span>
+            </button>
+          </div>
+          <div class="home-bottom">
+            <span>✳</span><p>“The important thing is to never stop questioning.” <small>— A reminder for every engineer</small></p>
+            <button type="button" class="text-button" data-view-switch="notebook">Keep a field note ↗</button>
+          </div>
+        </section>
+
+        <section class="view" id="view-signals" data-view="signals" aria-labelledby="signalTitle" hidden>
+          <div class="page-heading"><div><span class="overline">LAB 01 / ANALOG SYSTEMS</span><h1 id="signalTitle">Signal <em>Studio.</em></h1><p>Turn frequency, amplitude and phase into something you can see. Everything below is a mathematical simulation.</p></div><button type="button" class="outline-button" data-capture="signals">+ Save to notebook</button></div>
+          <div class="lab-layout">
+            <div class="panel instrument-panel">
+              <div class="panel-header"><div><span class="instrument-light"></span> OSCILLOSCOPE <span class="subtle">CH A</span></div><div class="scope-actions"><span id="scopeStatus">● LIVE</span><button type="button" class="tiny-button" id="scopeToggle">Pause</button></div></div>
+              <div class="scope-wrap"><canvas id="scopeCanvas" width="900" height="430" role="img" aria-label="Simulated voltage waveform plotted against time"></canvas><div class="scope-watermark">SPARK / SIGNAL STUDIO</div></div>
+              <div class="panel-foot"><span>TIMEBASE <strong>100 ms</strong></span><span>VERTICAL <strong>±5 V</strong></span><span>SOURCE <strong>IDEALIZED</strong></span></div>
+            </div>
+            <div class="panel settings-panel">
+              <div class="panel-header">SIGNAL GENERATOR <span class="subtle">01—04</span></div>
+              <div class="control-field"><label for="waveType">Waveform</label><select id="waveType"><option value="sine">Sine wave</option><option value="square">Square wave</option><option value="triangle">Triangle wave</option><option value="sawtooth">Sawtooth wave</option></select></div>
+              <div class="control-field"><div class="control-label"><label for="frequency">Frequency</label><output id="frequencyValue">35 Hz</output></div><input id="frequency" type="range" min="5" max="120" step="1" value="35"><div class="range-ends"><span>5 Hz</span><span>120 Hz</span></div></div>
+              <div class="control-field"><div class="control-label"><label for="amplitude">Peak amplitude</label><output id="amplitudeValue">2.0 V</output></div><input id="amplitude" type="range" min="0.5" max="5" step="0.5" value="2"><div class="range-ends"><span>0.5 V</span><span>5 V</span></div></div>
+              <div class="control-field"><div class="control-label"><label for="phase">Phase angle</label><output id="phaseValue">0°</output></div><input id="phase" type="range" min="-180" max="180" step="15" value="0"><div class="range-ends"><span>−180°</span><span>180°</span></div></div>
+              <div class="hint-box"><strong>TRY THIS</strong><p>Increase the frequency and watch more cycles fit inside the fixed 100 ms timebase.</p></div>
+            </div>
+          </div>
+          <div class="metric-grid"><div class="metric"><span>FREQUENCY</span><strong id="metricFreq">35 Hz</strong><small>cycles per second</small></div><div class="metric"><span>PERIOD</span><strong id="metricPeriod">28.57 ms</strong><small>time per cycle</small></div><div class="metric"><span>RMS VOLTAGE</span><strong id="metricRms">1.414 V</strong><small>effective AC level</small></div><div class="metric"><span>PEAK TO PEAK</span><strong id="metricVpp">4.00 V</strong><small>maximum minus minimum</small></div></div>
+          <div class="learning-note"><span>⌁</span><p><strong>Engineering lens.</strong> A sinusoidal signal obeys <code>v(t) = A · sin(2πft + φ)</code>. For an ideal sine wave, RMS = peak amplitude / √2. Other waveforms have different RMS factors.</p></div>
+        </section>
+
+        <section class="view" id="view-circuits" data-view="circuits" aria-labelledby="circuitTitle" hidden>
+          <div class="page-heading"><div><span class="overline">LAB 02 / ELECTRONICS</span><h1 id="circuitTitle">Circuit <em>Bench.</em></h1><p>Explore the relationship between voltage, current and resistance. Switch your circuit topology and see what changes.</p></div><button type="button" class="outline-button" data-capture="circuits">+ Save to notebook</button></div>
+          <div class="lab-layout">
+            <div class="panel instrument-panel">
+              <div class="panel-header">CIRCUIT SCHEMATIC <span class="subtle">IDEAL DC MODEL</span></div>
+              <div id="circuitDiagram" class="circuit-diagram" role="img" aria-label="Schematic of a three resistor circuit"></div>
+              <div class="panel-foot"><span>SUPPLY <strong id="schematicVoltage">12 V DC</strong></span><span>CONFIGURATION <strong id="schematicMode">SERIES</strong></span></div>
+            </div>
+            <div class="panel settings-panel">
+              <div class="panel-header">COMPONENT VALUES <span class="subtle">Ω / V</span></div>
+              <div class="control-field"><label for="topology">Wiring topology</label><select id="topology"><option value="series">Series</option><option value="parallel">Parallel</option></select></div>
+              <div class="control-field"><label for="voltage">Source voltage (V)</label><input id="voltage" type="number" min="0" max="1000" step="0.5" value="12"></div>
+              <div class="resistor-grid"><div class="control-field"><label for="r1">R₁ (Ω)</label><input id="r1" type="number" min="0.001" max="1000000000" step="any" value="100"></div><div class="control-field"><label for="r2">R₂ (Ω)</label><input id="r2" type="number" min="0.001" max="1000000000" step="any" value="220"></div><div class="control-field"><label for="r3">R₃ (Ω)</label><input id="r3" type="number" min="0.001" max="1000000000" step="any" value="330"></div></div>
+              <p class="field-error" id="circuitError" role="alert" hidden></p>
+              <div class="hint-box"><strong>THINK ABOUT IT</strong><p>What happens to total current when you place the same resistors in parallel instead of series?</p></div>
+            </div>
+          </div>
+          <div class="metric-grid"><div class="metric"><span>EQUIVALENT R</span><strong id="equivalentResistance">650 Ω</strong><small>seen by the source</small></div><div class="metric"><span>TOTAL CURRENT</span><strong id="totalCurrent">18.46 mA</strong><small>from the power source</small></div><div class="metric"><span>TOTAL POWER</span><strong id="totalPower">221.54 mW</strong><small>dissipated as heat</small></div><div class="metric"><span>COMPONENTS</span><strong>3</strong><small>ideal resistors</small></div></div>
+          <div class="panel components-panel"><div class="panel-header">COMPONENT MEASUREMENTS</div><div class="table-scroll"><table><thead><tr><th>Component</th><th>Resistance</th><th>Voltage drop</th><th>Branch current</th><th>Power</th></tr></thead><tbody id="componentRows"></tbody></table></div></div>
+          <div class="learning-note"><span>⌁</span><p><strong>Engineering lens.</strong> Ohm's law: <code>V = IR</code>. Series resistances add; parallel conductances add. Power can be calculated as <code>P = VI = I²R</code>.</p></div>
+        </section>
+
+        <section class="view" id="view-network" data-view="network" aria-labelledby="networkTitle" hidden>
+          <div class="page-heading"><div><span class="overline">LAB 03 / COMMUNICATIONS</span><h1 id="networkTitle">Network <em>Toolkit.</em></h1><p>Take the mystery out of IPv4 addressing and subnetting. See exactly how a subnet is carved out.</p></div><button type="button" class="outline-button" data-capture="network">+ Save to notebook</button></div>
+          <div class="network-panel panel">
+            <div class="panel-header">IPv4 / CIDR EXPLORER <span class="subtle">32 BITS</span></div>
+            <form id="networkForm" class="network-form">
+              <div class="control-field"><label for="ipAddress">IPv4 address</label><input id="ipAddress" type="text" inputmode="decimal" spellcheck="false" value="192.168.1.42" placeholder="192.168.1.42" required></div>
+              <div class="network-slash">/</div><div class="control-field cidr-field"><label for="prefix">CIDR</label><input id="prefix" type="number" min="0" max="32" step="1" value="24" required></div>
+              <button type="submit" class="primary-button">Calculate <span>↗</span></button>
+            </form>
+            <div class="preset-row"><span>QUICK PREFIXES</span><button type="button" data-prefix="8">/8</button><button type="button" data-prefix="16">/16</button><button type="button" data-prefix="24">/24</button><button type="button" data-prefix="26">/26</button><button type="button" data-prefix="30">/30</button><button type="button" data-prefix="31">/31</button></div>
+            <p id="networkError" class="field-error" role="alert" hidden></p>
+          </div>
+          <div class="network-result">
+            <div class="result-spotlight"><span class="overline">NETWORK ADDRESS</span><strong id="networkAddress">192.168.1.0/24</strong><div class="result-tag" id="ipClass">PRIVATE NETWORK</div></div>
+            <div class="result-grid"><div><span>SUBNET MASK</span><strong id="subnetMask">255.255.255.0</strong></div><div><span>WILDCARD MASK</span><strong id="wildcardMask">0.0.0.255</strong></div><div><span>BROADCAST ADDRESS</span><strong id="broadcastAddress">192.168.1.255</strong></div><div><span>USABLE HOSTS</span><strong id="usableHosts">254</strong></div><div><span>FIRST USABLE</span><strong id="firstHost">192.168.1.1</strong></div><div><span>LAST USABLE</span><strong id="lastHost">192.168.1.254</strong></div></div>
+          </div>
+          <div class="panel binary-panel"><div class="panel-header">BINARY LENS <span class="subtle">8 BITS × 4 OCTETS</span></div><code id="binaryAddress" class="binary-value">11000000.10101000.00000001.00101010</code><div class="binary-under"><span>OCTET 01</span><span>OCTET 02</span><span>OCTET 03</span><span>OCTET 04</span></div></div>
+          <div class="learning-note"><span>⌁</span><p><strong>Engineering lens.</strong> CIDR prefix length is the number of network bits. A <code>/24</code> means 24 network bits and 8 host bits. Point-to-point <code>/31</code> networks use both addresses; <code>/32</code> is a single-host route.</p></div>
+        </section>
+
+        <section class="view" id="view-logic" data-view="logic" aria-labelledby="logicTitle" hidden>
+          <div class="page-heading"><div><span class="overline">LAB 04 / DIGITAL ELECTRONICS</span><h1 id="logicTitle">Logic <em>Lab.</em></h1><p>From two binary inputs to digital systems. Experiment with gates and watch the truth table respond.</p></div><button type="button" class="outline-button" data-capture="logic">+ Save to notebook</button></div>
+          <div class="lab-layout logic-layout">
+            <div class="panel logic-stage"><div class="panel-header">LIVE GATE SIMULATOR <span class="subtle">TWO INPUTS</span></div>
+              <div class="gate-illustration"><div class="logic-inputs"><button type="button" id="inputA" class="bit-button" aria-pressed="false"><span>INPUT A</span><strong>0</strong><small>CLICK TO TOGGLE</small></button><button type="button" id="inputB" class="bit-button" aria-pressed="false"><span>INPUT B</span><strong>0</strong><small>CLICK TO TOGGLE</small></button></div><div class="gate-middle"><span class="wire wire-a"></span><div class="gate-symbol" id="gateSymbol">AND</div><span class="wire wire-b"></span></div><div class="logic-output"><span>OUTPUT Q</span><strong id="logicOutput">0</strong><small id="logicStatus">LOW · OFF</small></div></div>
+              <div class="gate-select-row"><label for="gateType">SELECT LOGIC GATE</label><select id="gateType"><option>AND</option><option>OR</option><option>XOR</option><option>NAND</option><option>NOR</option><option>XNOR</option></select></div>
+            </div>
+            <div class="panel truth-panel"><div class="panel-header">TRUTH TABLE <span class="subtle">ALL INPUT STATES</span></div><div class="table-scroll"><table class="truth-table"><thead><tr><th>A</th><th>B</th><th>Q</th></tr></thead><tbody id="truthRows"></tbody></table></div><p class="truth-caption">The highlighted row is the current state of your inputs.</p></div>
+          </div>
+          <div class="half-adder"><div><span class="overline">BONUS / BUILDING BLOCK</span><h2>Meet the half-adder.</h2><p>Digital arithmetic begins with just two gates. XOR produces the sum; AND produces the carry bit.</p></div><div class="half-results"><div><span>SUM (A ⊕ B)</span><strong id="adderSum">0</strong></div><div><span>CARRY (A · B)</span><strong id="adderCarry">0</strong></div></div></div>
+          <div class="learning-note"><span>⌁</span><p><strong>Engineering lens.</strong> Boolean algebra lets us turn decisions into circuits. A half-adder is the simplest combinational arithmetic circuit; larger adders chain sums and carry signals.</p></div>
+        </section>
+
+        <section class="view" id="view-notebook" data-view="notebook" aria-labelledby="notebookTitle" hidden>
+          <div class="page-heading"><div><span class="overline">YOUR PRIVATE SPACE</span><h1 id="notebookTitle">Field <em>Notebook.</em></h1><p>Every engineer needs a place for the good questions. Save snapshots from the labs or capture a thought of your own.</p></div><button type="button" class="outline-button" id="exportNotes">↓ Export notes</button></div>
+          <div class="notebook-layout"><form id="noteForm" class="panel note-form"><div class="panel-header">WRITE A NEW NOTE <span class="subtle">LOCAL ONLY</span></div><div class="control-field"><label for="noteTitle">Title</label><input id="noteTitle" type="text" maxlength="90" placeholder="An idea worth keeping..." required></div><div class="control-field"><label for="noteText">Your observation</label><textarea id="noteText" rows="7" maxlength="5000" placeholder="What did you discover? What do you want to try next?" required></textarea></div><button type="submit" class="primary-button">Save thought <span>↗</span></button></form><div class="notes-panel"><div class="notebook-list-header"><span class="overline">YOUR COLLECTION</span><strong id="noteListCount">0 NOTES</strong></div><div id="notesList" class="notes-list"></div></div></div>
+          <div class="learning-note"><span>♡</span><p><strong>Yours to keep.</strong> Notes are stored only in this browser, not on a server. Export a JSON backup before clearing browser data or changing devices.</p></div>
+        </section>
+
+        <section class="view letter-view" id="view-letter" data-view="letter" aria-labelledby="letterTitle" hidden>
+          <span class="overline">A LETTER FOR SOMEONE WHO BUILDS</span><div class="letter-card"><div class="letter-star">✳</div><span class="letter-date">DECEMBER 2026 · SOMEWHERE IN THE WORLD</span><h1 id="letterTitle">Dear future <em>engineer,</em></h1>
+            <p>There is something extraordinary about someone who looks at an ordinary world and asks, <em>“How does this work?”</em></p>
+            <p>One day, those questions will turn into systems people depend on, signals travelling farther than you imagined, and ideas that make somebody else's life a little easier.</p>
+            <p>Not every circuit will work the first time. Not every line of code will compile. Not every plan will survive contact with reality. But the experiment is never wasted if you learn from it.</p>
+            <p>I made you this little desk because curiosity deserves a place to live. Use it, take it apart, improve it, or build something completely new from its pieces.</p>
+            <p>Wherever your path leads, may you never lose that spark.</p>
+            <div class="letter-close"><strong>Keep building. Keep wondering.</strong><span>— A friend, for now and for what comes next <span aria-hidden="true">✳</span></span></div>
+          </div>
+          <button type="button" class="primary-button letter-exit" data-view-switch="home">Back to the desk <span>↗</span></button>
+        </section>
+      </main>
+      <footer class="main-footer"><span>✳ SPARK / THE ENGINEER'S DESK</span><span>BUILT WITH CURIOSITY · NO TRACKING, NO ACCOUNT</span><span>2026 © YOUR FUTURE</span></footer>
+    </div>
+  </div>
+
+  <dialog id="commandDialog" class="command-dialog" aria-label="Quick navigation"><div class="dialog-head"><label for="commandSearch">JUMP TO AN INSTRUMENT</label><button type="button" class="dialog-close" id="closeCommand" aria-label="Close quick navigation">×</button></div><input type="search" id="commandSearch" placeholder="Search signals, circuits, network..." autocomplete="off"><div id="commandResults" class="command-results"><button type="button" data-view-switch="home">◈ Overview</button><button type="button" data-view-switch="signals">∿ Signal Studio</button><button type="button" data-view-switch="circuits">⌁ Circuit Bench</button><button type="button" data-view-switch="network">⌘ Network Toolkit</button><button type="button" data-view-switch="logic">◇ Logic Lab</button><button type="button" data-view-switch="notebook">▤ Field Notebook</button><button type="button" data-view-switch="letter">♡ A Little Letter</button></div><div class="dialog-foot">PRESS ESC TO CLOSE</div></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
