@@ -1,4 +1,4 @@
-@import url("data:text/css,"); /* Deliberately no external font requests. */
+/* No external fonts, imports, or analytics. */
 :root{
   --bg:#10182c;--text:#f6f0e5;--muted:#adbad0;--surface:#19243b;--surface2:#212e47;
   --line:rgba(241,231,216,.13);--gold:#e8c99a;--gold-dark:#b8894d;--cream:#f9f3e8;
