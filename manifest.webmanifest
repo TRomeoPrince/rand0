@@ -1,0 +1,17 @@
+{
+  "name": "Little Universe — a friendship keepsake",
+  "short_name": "Little Universe",
+  "description": "Keep the small moments that make someone feel like home.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#10182c",
+  "theme_color": "#10182c",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
