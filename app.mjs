@@ -224,7 +224,7 @@ function generateGiftHTML() {
   ].join("");
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>A little universe for ' + e(archive.to) + '</title><style>' + style + '</style></head>' +
     '<body><main><header><div class="star" aria-hidden="true">✳</div><span class="tiny">A LITTLE UNIVERSE, JUST FOR YOU</span><h1>Some people<br>feel like <em>home.</em></h1><p>For <strong>' + e(archive.to) + '</strong> · from <strong>' + e(archive.from) + '</strong></p></header>' +
-    '<section class="letter" aria-label="A letter"><span class="tiny">WORDS THAT STAY</span><h2>Dear ' + e(archive.to) + ',</h2>' + letterParagraphs + '</section>' +
+    '<section class="letter" aria-label="A letter"><span class="tiny">WORDS THAT STAY</span><h2>A letter for you.</h2>' + letterParagraphs + '</section>' +
     '<section class="moments"><span class="tiny">A CONSTELLATION OF REMEMBERING</span><h2>The little things we keep ✦</h2>' +
     (moments || '<p class="empty">Our story still has so many little stars ahead of it.</p>') + '</section>' +
     '<div class="footer">A keepsake made with <strong>Little Universe</strong>. No internet, accounts or scripts needed.<br>This file contains the words shared with you; please keep it somewhere safe.</div></main></body></html>';
