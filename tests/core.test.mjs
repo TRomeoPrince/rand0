@@ -44,7 +44,7 @@ test("normalize archive clamps values and removes malformed records", () => {
 
 test("untrusted HTML is escaped for both memories and standalone export", () => {
   assert.equal(escapeHtml('<img src="x" onerror=\'run()\'>&'), '&lt;img src=&quot;x&quot; onerror=&#39;run()&#39;&gt;&amp;');
-  assert.equal(cleanText("<script>alert(1)</script>", 10), "<script>a");
+  assert.equal(cleanText("<script>alert(1)</script>", 10), "<script>al");
 });
 
 test("new memories validate category, date, and required fields", () => {
