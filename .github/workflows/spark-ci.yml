@@ -1,0 +1,33 @@
+name: SPARK engineering tests
+on:
+  push:
+    paths:
+      - "spark/**"
+      - ".github/workflows/spark-ci.yml"
+  pull_request:
+    paths:
+      - "spark/**"
+      - ".github/workflows/spark-ci.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Verify pure calculation core
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: spark
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: |
+          node --check assets/core.mjs
+          node --check assets/app.mjs
+          node --check tests/core.test.mjs
+      - name: Run unit tests
+        run: npm test
