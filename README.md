@@ -20,9 +20,7 @@ The initial four stars are explicitly marked **starter prompts**, not fabricated
 
 ## Try it
 
-Option 1: open [index.html](./index.html) directly. The basic app works without a server (the service worker does not run on file URLs).
-
-Option 2: start a local server to try the installable/offline experience, by running:
+Serve the folder locally for the full experience. Direct file URLs can block JavaScript modules in some browsers, so a local server is the reliable option:
 
     python -m http.server 8000
 
