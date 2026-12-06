@@ -2,7 +2,7 @@
  * SPARK Circuit Studio — dependency-free SPICE-style educational circuit engine.
  * SI units throughout. Two-terminal component current is positive from n1 to n2.
  */
-import { DEFAULT_BJT, evaluateBJT, classifyBJTRegion, parseBJTDescription } from "./bjt.mjs";
+import { DEFAULT_BJT, evaluateBJT, parseBJTDescription } from "./bjt.mjs";
 const C = (re = 0, im = 0) => ({ re, im });
 const add = (a, b) => C(a.re + b.re, a.im + b.im);
 const sub = (a, b) => C(a.re - b.re, a.im - b.im);
@@ -342,12 +342,11 @@ function componentMeasurements(circuit, solved, mode = "dc", options = {}) {
         emitterCurrent = C(model.currents[2]);
       }
       const betaSign = component.polarity === "PNP" ? -1 : 1;
-      component._lastBjt = null;
       var bjtDetails = {
         baseCurrent, emitterCurrent,
         baseEmitterVoltage: model.vBE * betaSign,
         baseCollectorVoltage: model.vBC * betaSign,
-        internalVBE: model.vBE, internalVBC: model.vBC,
+        internalVBE: model.vBE, internalVBC: model.vBC, internalVCE: model.vCE,
         region: model.region, betaForced: model.betaForced,
         polarity: model.polarity
       };
