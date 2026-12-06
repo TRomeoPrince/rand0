@@ -10,7 +10,7 @@ SPARK is a visual, offline-capable **Computer & Communications Engineering (CCE)
 | --- | --- |
 | **Signal Studio** | Idealized oscilloscope, sine/square/triangle/sawtooth generator, frequency (5–120 Hz), amplitude, phase, period, RMS and Vpp |
 | **Circuit Bench** | DC series/parallel resistor networks with adjustable source voltage and three components; accurate per-branch voltage, current and power |
-| **Circuit Studio** | Editable circuit netlists, natural-language draft parsing, DC operating point, nonlinear Shockley diode model, small-signal AC sweep and backward-Euler transient simulation for R/L/C, diodes and independent sources |
+| **Circuit Studio** | Natural-language circuit drafts, a draggable schematic editor with terminal-to-terminal wiring and disconnect tools, editable netlists, DC operating point, nonlinear Shockley diode model, small-signal AC sweep and backward-Euler transient simulation for R/L/C, diodes and independent sources |
 | **Network Toolkit** | IPv4 CIDR explorer with network, broadcast, mask, wildcard, usable range, host count and binary display; correct /31 and /32 treatment |
 | **HOP Network Lab** | Editable topologies, computers, switches, routers, IP/gateway configuration, animated simulated ping and diagnostic trace |
 | **Logic Lab** | Two-bit gate simulator, AND/OR/XOR/NAND/NOR/XNOR truth tables and half-adder sum/carry |
@@ -46,7 +46,7 @@ The application lives under /spark/, so if Pages is enabled for this repository 
 ## Accuracy and scope
 
 - This is an **educational ideal-component simulator**, not calibrated lab equipment or a safety tool for physical electronics.
-- Circuit Studio is a SPICE-style teaching solver, not a complete SPICE implementation. It supports resistors, capacitors, inductors, independent voltage/current sources and a simplified Shockley diode model. AC analysis linearises diodes around the DC operating point; transient analysis uses backward Euler. Text parsing drafts a likely topology and visibly lists assumptions. Uploaded images are references only; wires and symbols are not automatically recognised.
+- Circuit Studio is a SPICE-style teaching solver, not a complete SPICE implementation. It supports resistors, capacitors, inductors, independent voltage/current sources and a simplified Shockley diode model. AC analysis linearises diodes around the DC operating point; transient analysis uses backward Euler. Text parsing drafts a likely topology and visibly lists assumptions. The schematic editor supports moving components, merging nets by connecting two terminals, and splitting a terminal from its net. Uploaded images are references only; wires and symbols are not automatically recognised.
 - The circuit bench uses ideal resistors and an ideal DC voltage source. All resistances must be strictly positive.
 - Waveforms are idealized, with no distortion, aliasing model or noise. RMS values use closed-form ratios for zero-centered waves.
 - Network calculations use a 32-bit IPv4 model and RFC 3021 for /31 point-to-point subnets. Private/public label refers specifically to RFC 1918 address space, *not* routability or IP allocation status. HOP is a separate teaching simulator: it models a limited topology and simulated ICMP-style ping; it does not send real packets.
