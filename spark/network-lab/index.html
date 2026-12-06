@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f3">
+  <meta name="description" content="HOP is SPARK’s offline-first Network Lab. Build topologies, configure IPv4 networks and trace simulated packets.">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <title>HOP — SPARK Network Lab</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="HOP, home">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><path d="M8 25V12l10 8 10-13v18" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="26" r="3" fill="currentColor"/><circle cx="28" cy="26" r="3" fill="currentColor"/></svg></span>
+        <span>hop<span class="brand-dot">.</span></span>
+      </a>
+      <div class="topbar-center"><span class="eyebrow-dot"></span> AN INTERACTIVE NETWORK NOTEBOOK <span class="topbar-line"></span> EDITION 01</div>
+      <div class="topbar-actions">
+        <a class="spark-return" href="../" aria-label="Return to SPARK Engineering Desk">← SPARK</a>
+        <span class="offline-pill" id="saveStatus" role="status" aria-live="polite">● Stored on this device</span>
+        <button id="aboutBtn" class="icon-button" aria-label="About this app" title="About HOP">?</button>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="page-heading">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-line"></span> LEARNING LAB <span class="label-separator">/</span> THE NETWORK PLAYGROUND</div>
+          <h1>Make the invisible <em>visible.</em></h1>
+          <p class="lede">Build a little network. Send a packet. See exactly where it goes — or why it doesn't.</p>
+        </div>
+        <div class="heading-aside"><div class="rotating-icon" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="30" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 6"/><circle cx="40" cy="40" r="13" stroke="currentColor" stroke-width="1.5"/><circle cx="40" cy="40" r="4" fill="currentColor"/><circle cx="40" cy="10" r="5" fill="currentColor"/><circle cx="70" cy="40" r="5" fill="currentColor"/><circle cx="40" cy="70" r="5" fill="currentColor"/><circle cx="10" cy="40" r="5" fill="currentColor"/></svg></div><span>Built for curious minds<br>and persistent builders.</span></div>
+      </section>
+
+      <div class="stats-bar" aria-label="Lab overview">
+        <div class="stat-cell"><span class="stat-marker marker-green"></span><div><span class="stat-label">CURRENT LAB</span><strong id="labTitle">The local neighbourhood</strong></div></div>
+        <div class="stat-cell"><span class="stat-marker marker-orange"></span><div><span class="stat-label">DEVICES ONLINE</span><strong id="deviceCount">04 devices</strong></div></div>
+        <div class="stat-cell"><span class="stat-marker marker-blue"></span><div><span class="stat-label">CONNECTIONS</span><strong id="linkCount">03 active links</strong></div></div>
+        <div class="stat-cell stat-note"><span class="tiny-star">✳</span><p>This is a simulation — nothing leaves your browser.</p></div>
+      </div>
+
+      <div class="studio-grid">
+        <aside class="left-rail" aria-label="Network lab controls">
+          <section class="rail-section">
+            <div class="section-heading"><span>01</span><h2>Choose a playground</h2></div>
+            <div class="preset-list" id="presets">
+              <button class="preset is-active" data-preset="lan"><span class="preset-glyph">⌘</span><span><strong>Local neighbourhood</strong><small>Devices on one subnet</small></span><span class="preset-arrow">↗</span></button>
+              <button class="preset" data-preset="routed"><span class="preset-glyph">↗</span><span><strong>Across the bridge</strong><small>Two LANs, one router</small></span><span class="preset-arrow">↗</span></button>
+              <button class="preset" data-preset="broken"><span class="preset-glyph">⚡</span><span><strong>The missing gateway</strong><small>Find and fix the problem</small></span><span class="preset-arrow">↗</span></button>
+            </div>
+          </section>
+
+          <section class="rail-section">
+            <div class="section-heading"><span>02</span><h2>Your toolbox</h2></div>
+            <div class="toolbox">
+              <button id="addHost" class="tool-btn"><span class="tool-symbol host-symbol">▣</span><span>Add a computer</span><span class="tool-plus">+</span></button>
+              <button id="addSwitch" class="tool-btn"><span class="tool-symbol switch-symbol">≡</span><span>Add a switch</span><span class="tool-plus">+</span></button>
+              <button id="addRouter" class="tool-btn"><span class="tool-symbol router-symbol">◎</span><span>Add a router</span><span class="tool-plus">+</span></button>
+              <button id="connectBtn" class="tool-btn connect-btn" aria-pressed="false"><span class="tool-symbol link-symbol">╱</span><span>Connect two devices</span><span class="tool-plus">↗</span></button>
+            </div>
+            <p class="rail-hint">Drag devices to rearrange. Click a device or link to inspect it.</p>
+          </section>
+
+          <section class="note-card">
+            <div class="note-spark">✳</div>
+            <span class="note-kicker">A LITTLE REMINDER</span>
+            <p>Every big system began with two things trying to connect.</p>
+            <small>Keep making things. <span>— HOP</span></small>
+          </section>
+        </aside>
+
+        <section class="canvas-column" aria-label="Topology workspace">
+          <div class="canvas-card">
+            <div class="canvas-header">
+              <div><div class="canvas-eyebrow">LIVE TOPOLOGY <span class="live-dot"></span></div><h2 id="canvasName">The local neighbourhood</h2></div>
+              <div class="canvas-header-right"><span id="canvasMode" class="mode-chip">● SELECT MODE</span><button id="resetBtn" class="small-button" title="Reset current lab to its example configuration">↺ Reset lab</button></div>
+            </div>
+            <div class="canvas-body" id="canvasBody">
+              <svg id="network" viewBox="0 0 1000 570" preserveAspectRatio="xMidYMid meet" aria-label="Editable network topology with devices and links" role="img">
+                <defs><pattern id="gridDots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r="1.2" fill="#d2ddd5" opacity=".7"/></pattern></defs>
+                <rect width="1000" height="570" fill="url(#gridDots)"></rect>
+                <g id="networkLinks"></g><g id="networkNodes"></g><g id="packetLayer"></g>
+              </svg>
+              <div id="canvasToast" class="canvas-toast" aria-live="polite">Pick a device to edit its settings.</div>
+              <span class="canvas-coordinates">CANVAS / 01 <span>✳</span> DRAG TO ARRANGE</span>
+            </div>
+            <div class="canvas-bottom"><div><span class="legend-dot legend-host"></span> Computer <span class="legend-dot legend-switch"></span> Switch <span class="legend-dot legend-router"></span> Router</div><span class="canvas-bottom-label">SIMULATED LAB · NO REAL TRAFFIC</span></div>
+          </div>
+
+          <div class="send-card">
+            <div class="send-intro"><span class="send-icon">↗</span><div><h2>Send a ping</h2><p>Choose a source and a destination.</p></div></div>
+            <div class="send-controls">
+              <label for="fromSelect">FROM <select id="fromSelect" aria-label="Source computer"></select></label>
+              <span class="route-arrow" aria-hidden="true">⟶</span>
+              <label for="toSelect">TO <select id="toSelect" aria-label="Destination computer"></select></label>
+              <button id="pingBtn" class="primary-button"><span id="pingBtnText">Run simulation</span><span aria-hidden="true">↗</span></button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="right-rail" aria-label="Inspector and packet trace">
+          <section class="inspector-card">
+            <div class="section-heading"><span>03</span><h2>Device inspector</h2></div>
+            <div id="inspector" class="inspector-body"><div class="empty-state"><span>⌁</span><strong>Nothing selected yet</strong><p>Click any device on the canvas to inspect and edit its settings.</p></div></div>
+          </section>
+          <section class="trace-card">
+            <div class="trace-head"><div class="section-heading"><span>04</span><h2>Packet journey</h2></div><button id="clearTrace" class="ghost-button" title="Clear trace">Clear</button></div>
+            <div id="traceContent" aria-live="polite" class="trace-content"><div class="empty-state trace-empty"><span>↝</span><strong>Ready when you are.</strong><p>Run a ping to watch your network come to life, one hop at a time.</p></div></div>
+          </section>
+          <section class="subnet-card">
+            <div class="subnet-head"><span class="mini-compass">⌖</span><div><h3>Subnet lens</h3><p id="subnetHint">Select a computer to decode its address.</p></div></div>
+            <div id="subnetResult" class="subnet-result"></div>
+          </section>
+        </aside>
+      </div>
+
+      <footer class="footer">
+        <div><span class="footer-mark">hop.</span> <span>Made with care for a curious builder · December 2026</span></div>
+        <div class="footer-actions">
+          <span id="feedback" role="status" aria-live="polite"></span>
+          <button id="exportBtn" class="footer-link">↓ Export lab</button>
+          <button id="importBtn" class="footer-link">↑ Import lab</button>
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+          <span class="footer-divider">|</span><span class="footer-privacy">100% yours. Stored locally.</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <dialog id="aboutDialog" class="about-dialog">
+    <form method="dialog"><button class="dialog-close" aria-label="Close information dialog">✕</button></form>
+    <div class="dialog-mark">hop.</div>
+    <span class="dialog-eyebrow">A SMALL GIFT, BUILT TO LAST</span>
+    <h2>A workshop for<br><em>curious minds.</em></h2>
+    <p>HOP helps you understand what happens between two machines. Try an example, inspect an address, break a gateway, then put the network back together.</p>
+    <p>This is an educational model, not a full network emulator. It supports one routed hop, static IPv4 addresses, and transparent switches. No packets leave your browser. All edits are private to this device until you export them.</p>
+    <div class="dialog-tip"><strong>Quick keys</strong><span><kbd>Esc</kbd> Clear selection · <kbd>Del</kbd> Remove selected · <kbd>P</kbd> Ping</span></div>
+    <div class="dialog-signature">Keep building. — A friend, 01.12.2026</div>
+  </dialog>
+  <script type="module" src="./src/app.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "SPARK — HOP Network Lab",
+  "short_name": "HOP",
+  "description": "SPARK's offline-first visual IPv4 network simulator.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7f2",
+  "theme_color": "#f5f7f2",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
