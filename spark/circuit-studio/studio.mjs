@@ -67,6 +67,10 @@ function renderComponents() {
   const host = $("componentList");
   host.replaceChildren();
   for (const component of circuit.components) {
+    if (component.type === "bjt") {
+      component.betaF = Number(component.betaF ?? component.value ?? DEFAULT_BJT.betaF);
+      component.value = component.betaF;
+    }
     const info = meta[component.type];
     const row = document.createElement("div");
     row.className = "component-row";
@@ -82,8 +86,6 @@ function renderComponents() {
         : '<input aria-label="Component value in ' + info.unit + '" data-field="value" value="' + esc(editableValue(component)) + '" spellcheck="false"><small>' + info.unit + (component.type === "vsource" ? " PEAK IF AC" : "") + '</small>') +
       '</div><button class="remove" type="button" data-remove="' + esc(component.id) + '" aria-label="Remove ' + esc(component.name || component.id) + '">×</button>';
     if (component.type === "bjt") {
-      component.betaF = Number(component.betaF ?? component.value ?? DEFAULT_BJT.betaF);
-      component.value = component.betaF;
       const extra = document.createElement("div");
       extra.className = "component-meta";
       extra.style.cssText = "grid-column:2 / -1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:2px 0 0";
@@ -499,6 +501,195 @@ $("tutorRLC").addEventListener("click", () => {
   }
 });
 
+
+let lastBjtBiasOptions = null;
+let lastBjtBiasResult = null;
+
+function readBjtBiasOptions() {
+  return {
+    biasType: $("bjtBiasType").value,
+    polarity: $("bjtPolarity").value,
+    VCC: parseEngineeringValue($("bjtVCC").value, "v"),
+    R1: parseEngineeringValue($("bjtR1").value, "ohm"),
+    R2: parseEngineeringValue($("bjtR2").value, "ohm"),
+    RC: parseEngineeringValue($("bjtRC").value, "ohm"),
+    RE: parseEngineeringValue($("bjtRE").value, "ohm"),
+    beta: Number($("bjtBeta").value),
+    VBE: parseEngineeringValue($("bjtVBE").value, "v"),
+    VCEsat: parseEngineeringValue($("bjtVCEsat").value, "v")
+  };
+}
+
+function syncBJTCalculatorControls() {
+  const divider = $("bjtBiasType").value === "voltage-divider";
+  $("bjtR2Field").hidden = !divider;
+  $("bjtR1Label").textContent = divider ? "Upper divider R1 (Ω)" : "Base resistor RB (Ω)";
+}
+$("bjtBiasType").addEventListener("change", syncBJTCalculatorControls);
+syncBJTCalculatorControls();
+
+function calculateBjtBias() {
+  $("bjtBiasError").hidden = true;
+  try {
+    const options = readBjtBiasOptions();
+    const result = analyzeBJTCommonEmitterBias(options);
+    lastBjtBiasOptions = options;
+    lastBjtBiasResult = result;
+    const qVoltageLabel = result.polarity === "PNP" ? "VEC" : "VCE";
+    $("bjtBiasMetrics").innerHTML =
+      '<div><span>THEVENIN VOLTAGE</span><strong>' + esc(engineering(result.VTH, "V")) + '</strong></div>' +
+      '<div><span>THEVENIN RESISTANCE</span><strong>' + esc(engineering(result.RTH, "Ω")) + '</strong></div>' +
+      '<div><span>BASE CURRENT</span><strong>' + esc(engineering(result.IB, "A")) + '</strong></div>' +
+      '<div><span>COLLECTOR CURRENT</span><strong>' + esc(engineering(result.IC, "A")) + '</strong></div>' +
+      '<div><span>' + qVoltageLabel + '</span><strong>' + esc(engineering(result.VCE, "V")) + '</strong></div>' +
+      '<div><span>OPERATING REGION</span><strong class="region-text ' + esc(result.region) + '">' + esc(result.region.replace("-", " ")) + '</strong></div>';
+    $("bjtBiasSteps").innerHTML =
+      '<h3>Calculation working</h3><ol>' + result.steps.map(step =>
+        '<li><strong>' + esc(step.title) + '</strong><code>' + esc(step.formula) + '</code><p>' + esc(step.working) + '</p></li>'
+      ).join("") + '</ol>' +
+      '<p class="bjt-detail-line">VB = ' + esc(engineering(result.VB, "V")) + ' · VE = ' + esc(engineering(result.VE, "V")) +
+      ' · VC = ' + esc(engineering(result.VC, "V")) + ' · IE = ' + esc(engineering(result.IE, "A")) +
+      ' · Forced β = ' + esc(Number.isFinite(result.betaForced) ? result.betaForced.toFixed(2) : "—") + '</p>' +
+      '<p class="bjt-detail-line">Model assumptions: ' + result.assumptions.map(esc).join(" · ") + '.</p>';
+    $("bjtBiasResults").hidden = false;
+    updateStatus("BJT bias calculation completed using the exact Thevenin equivalent.");
+    return { options, result };
+  } catch (error) {
+    $("bjtBiasError").hidden = false;
+    $("bjtBiasError").textContent = error.message || "The BJT bias values could not be analysed.";
+    throw error;
+  }
+}
+$("calculateBjtBias").addEventListener("click", () => {
+  try { calculateBjtBias(); toast("BJT Q-point calculated."); } catch (error) { toast(error.message); }
+});
+
+function loadBjtCircuit() {
+  let calculated;
+  try { calculated = calculateBjtBias(); } catch (error) { toast(error.message); return; }
+  const { options, result } = calculated;
+  const pnp = options.polarity === "PNP";
+  const Vt = DEFAULT_BJT.Vt;
+  const Is = result.IC > 0
+    ? Math.max(1e-20, result.IC / (Math.exp(Math.min(options.VBE / Vt, 40)) - 1))
+    : DEFAULT_BJT.Is;
+  const components = [
+    { id: "V1", type: "vsource", name: "VCC", n1: "VCC", n2: "0", value: options.VCC, waveform: "dc", dc: options.VCC },
+    { id: "R1", type: "resistor", name: "R1 / RB", n1: pnp && options.biasType !== "voltage-divider" ? "BASE" : "VCC", n2: pnp && options.biasType !== "voltage-divider" ? "0" : "BASE", value: options.R1 },
+    ...(options.biasType === "voltage-divider" ? [{ id: "R2", type: "resistor", name: "R2", n1: "BASE", n2: "0", value: options.R2 }] : []),
+    { id: "RC", type: "resistor", name: "RC", n1: pnp ? "COLLECTOR" : "VCC", n2: pnp ? "0" : "COLLECTOR", value: options.RC },
+    { id: "RE", type: "resistor", name: "RE", n1: pnp ? "VCC" : "EMITTER", n2: pnp ? "EMITTER" : "0", value: options.RE },
+    { id: "Q1", type: "bjt", name: "Q1", n1: "COLLECTOR", base: "BASE", n2: "EMITTER",
+      polarity: options.polarity, betaF: options.beta, betaR: DEFAULT_BJT.betaR,
+      Is, Vt, gmin: DEFAULT_BJT.gmin, value: options.beta }
+  ];
+  circuit = {
+    title: (pnp ? "PNP" : "NPN") + " common-emitter bias circuit",
+    description: "Loaded from the SPARK BJT Q-point worksheet. The Ebers-Moll saturation current is calibrated to the specified VBE for a close comparison.",
+    components
+  };
+  $("description").value = (pnp ? "PNP" : "NPN") + " common-emitter amplifier with " + options.VCC + " V supply, beta " + options.beta + ", collector resistor " + options.RC + " ohm and emitter resistor " + options.RE + " ohm.";
+  showWarnings([
+    "The worksheet result uses the stated constant VBE and fixed-beta approximation.",
+    "The circuit solver uses an Ebers-Moll model whose Is was calibrated to the worksheet's VBE and Q-point. Small differences are expected because the device model solves both junctions nonlinearly.",
+    "Confirm the PNP/NPN supply and divider orientation in the schematic before interpreting the result."
+  ]);
+  renderComponents();
+  $("analysisMode").value = "dc";
+  syncModeControls();
+  updateStatus("BJT bias network loaded into the editable circuit solver.");
+  runAnalysis();
+}
+$("loadBjtBiasCircuit").addEventListener("click", loadBjtCircuit);
+
+function drawBJTCharacteristics(data) {
+  const canvas = $("bjtCurvePlot");
+  const width = Math.max(320, canvas.clientWidth || 640);
+  const height = Math.max(220, canvas.clientHeight || 300);
+  const ratio = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = "#fbfcfa";
+  ctx.fillRect(0, 0, width, height);
+  const left = 66, right = 22, top = 18, bottom = 45;
+  const plotW = width - left - right, plotH = height - top - bottom;
+  const maxCurrent = Math.max(0.001, ...data.curves.flatMap(curve => curve.samples.map(point => point.ic * 1000))) * 1.12;
+  const mapX = value => left + value / data.vceMax * plotW;
+  const mapY = value => top + (maxCurrent - value) / maxCurrent * plotH;
+  ctx.font = "10px monospace";
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#849187";
+  for (let i = 0; i <= 5; i++) {
+    const y = top + plotH * i / 5;
+    const current = maxCurrent * (1 - i / 5);
+    ctx.strokeStyle = "#e5ebe4";
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + plotW, y); ctx.stroke();
+    ctx.fillText(current.toFixed(2), left - 8, y + 3);
+  }
+  for (let i = 0; i <= 5; i++) {
+    const x = left + plotW * i / 5;
+    ctx.strokeStyle = "#edf1ec";
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top + plotH); ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillText((data.vceMax * i / 5).toFixed(1), x, height - 15);
+  }
+  const palette = ["#7a8f7b", "#28784b", "#b37a38", "#477ca7", "#8b6aa8", "#b45d54"];
+  data.curves.forEach((curve, index) => {
+    ctx.strokeStyle = palette[index % palette.length];
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    curve.samples.forEach((point, pointIndex) => {
+      const x = mapX(point.vce), y = mapY(point.ic * 1000);
+      if (pointIndex === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.fillStyle = palette[index % palette.length];
+    ctx.textAlign = "left";
+    const last = curve.samples.at(-1);
+    ctx.fillText((curve.baseCurrent * 1e6).toFixed(0) + " µA", mapX(last.vce) - 44, mapY(last.ic * 1000) - 5);
+  });
+  ctx.save();
+  ctx.translate(16, top + plotH / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#738176";
+  ctx.fillText("Collector current IC (mA)", 0, 0);
+  ctx.restore();
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#738176";
+  ctx.fillText("Collector-emitter voltage (V)", left + plotW / 2, height - 1);
+}
+$("plotBjtCurves").addEventListener("click", () => {
+  try {
+    const calculated = calculateBjtBias();
+    const { options, result } = calculated;
+    const Vt = DEFAULT_BJT.Vt;
+    const Is = result.IC > 0
+      ? Math.max(1e-20, result.IC / (Math.exp(Math.min(options.VBE / Vt, 40)) - 1))
+      : DEFAULT_BJT.Is;
+    const baseStep = Math.max(5e-6, result.IB || 10e-6);
+    const curves = generateBJTOutputCharacteristics({
+      polarity: options.polarity, betaF: options.beta, betaR: DEFAULT_BJT.betaR,
+      Is, Vt, vceMax: options.VCC,
+      baseCurrents: [0, 0.5 * baseStep, baseStep, 1.5 * baseStep, 2 * baseStep],
+      points: 64
+    });
+    $("bjtCurvePanel").hidden = false;
+    $("bjtCurveNote").textContent = "Ebers-Moll model · " + options.polarity + " · βF " + options.beta + " · base-current steps " +
+      curves.curves.filter(curve => curve.baseCurrent > 0).map(curve => engineering(curve.baseCurrent, "A")).join(", ") +
+      ". Early effect and high-level injection are not included.";
+    drawBJTCharacteristics(curves);
+    updateStatus("BJT output-characteristic curves generated from the Ebers-Moll model.");
+  } catch (error) {
+    $("bjtBiasError").hidden = false;
+    $("bjtBiasError").textContent = error.message;
+    toast(error.message);
+  }
+});
+
 $("componentImage");
 $("circuitImage").addEventListener("change", event => {
   const file = event.target.files?.[0];
@@ -596,6 +787,28 @@ function renderNodes(nodes, mode = "dc") {
     host.append(chip);
   }
 }
+function renderBJTResults(transistors = []) {
+  const host = $("transistorResults");
+  host.replaceChildren();
+  if (!transistors.length) { host.hidden = true; return; }
+  host.hidden = false;
+  for (const transistor of transistors) {
+    const card = document.createElement("article");
+    card.className = "transistor-result";
+    const vceLabel = transistor.polarity === "PNP" ? "VEC" : "VCE";
+    card.innerHTML =
+      '<div class="transistor-result-heading"><strong>' + esc(transistor.name || transistor.id) + ' · ' + esc(transistor.polarity) + '</strong><span class="region-pill ' + esc(transistor.region) + '">' + esc(transistor.region.replace("-", " ")) + '</span></div>' +
+      '<div class="transistor-result-grid">' +
+      '<span>IC <b>' + esc(engineering(transistor.IC, "A")) + '</b></span>' +
+      '<span>IB <b>' + esc(engineering(transistor.IB, "A")) + '</b></span>' +
+      '<span>IE <b>' + esc(engineering(Math.abs(transistor.IE), "A")) + '</b></span>' +
+      '<span>' + vceLabel + ' <b>' + esc(engineering(Math.abs(transistor.VCE), "V")) + '</b></span>' +
+      '<span>VBE <b>' + esc(engineering(transistor.VBE, "V")) + '</b></span>' +
+      '<span>Forced β <b>' + esc(Number.isFinite(transistor.betaForced) ? transistor.betaForced.toFixed(2) : "—") + '</b></span>' +
+      '</div>';
+    host.append(card);
+  }
+}
 function drawPlot(points, xKey, yKey, options = {}) {
   const canvas = $("plot");
   const width = Math.max(320, canvas.clientWidth || 600);
@@ -687,10 +900,13 @@ function exportReport() {
   const componentRows = report.circuit.components.map(component => {
     const value = component.type === "diode" ? (component.model || "Shockley diode") :
       component.type === "opamp" ? "Aol " + (component.gain ?? 100000) :
+      component.type === "bjt" ? "βF " + (component.betaF ?? component.value) + "; βR " + (component.betaR ?? 1) + "; Is " + (component.Is ?? DEFAULT_BJT.Is) + " A" :
       String(component.value ?? "");
     const terminals = component.type === "opamp"
       ? "OUT " + component.n1 + " / REF " + component.n2 + " · + " + component.nonInv + " · − " + component.inv
-      : component.n1 + " → " + component.n2;
+      : component.type === "bjt"
+        ? "C " + component.n1 + " / B " + component.base + " / E " + component.n2
+        : component.n1 + " → " + component.n2;
     return '<tr><td>' + esc(component.name || component.id) + '</td><td>' + esc(component.type) +
       '</td><td>' + esc(terminals) + '</td><td>' + esc(value) + '</td></tr>';
   }).join("");
@@ -716,7 +932,7 @@ function exportReport() {
     '<h2>Calculated component results</h2><table><thead><tr><th>Component</th><th>Voltage</th><th>Current</th><th>Power</th></tr></thead><tbody>' + resultRows + '</tbody></table>' +
     '<h2>Node potentials</h2><table><thead><tr><th>Node</th><th>Potential</th></tr></thead><tbody>' + nodeRows + '</tbody></table>' +
     '<h2>Analysis settings</h2><ul>' + details + '</ul>' +
-    '<h2>Method and limitations</h2><p>SPARK uses modified nodal analysis for the supported component models. Diodes use a simplified Shockley equation; AC analysis is small-signal; transient analysis uses backward Euler. The op-amp is a finite open-loop-gain educational model. Verify node connections, source conventions, component models and units independently before relying on the numbers or connecting physical hardware.</p>' +
+    '<h2>Method and limitations</h2><p>SPARK uses modified nodal analysis for the supported component models. Diodes use a Shockley equation; BJTs use an isothermal Ebers-Moll model with user-set forward and reverse gains; AC analysis linearises nonlinear devices around their DC bias; transient analysis uses backward Euler. The BJT model omits Early effect, junction capacitances, breakdown, high-level injection and self-heating. The op-amp is a finite open-loop-gain educational model. Verify node connections, source conventions, component models and units independently before relying on the numbers or connecting physical hardware.</p>' +
     '<p class="meta">SPARK · The Engineer’s Desk · Stored and generated locally in your browser.</p></body></html>';
   const url = URL.createObjectURL(new Blob([html],{type:"text/html"}));
   const anchor = document.createElement("a");
@@ -740,6 +956,7 @@ function runAnalysis() {
       setSummary(engineering(row.voltage, "V"), engineering(row.current, "A"), engineering(row.power, "W"));
       renderTable(result.components, "dc");
       renderNodes(result.nodes);
+      renderBJTResults(result.transistors);
       const nodePoints = Object.entries(result.nodes).map(([node, voltage], index) => ({ index: index + 1, voltage }));
       drawPlot(nodePoints, "index", "voltage", { xLabel: "Node index", yLabel: "Voltage (V)", xFormat: value => "N" + Math.round(value) });
       $("plotLegend").textContent = "Node voltage";
@@ -759,6 +976,7 @@ function runAnalysis() {
       setSummary(engineering(row.voltageMagnitude, "V") + " peak", engineering(row.currentMagnitude, "A") + " peak", engineering(row.power, "W"));
       renderTable(center.components, "ac");
       renderNodes(center.nodes, "ac");
+      renderBJTResults([]);
       drawPlot(points, "frequency", "magnitude", { logX: true, xLabel: "Frequency (Hz, log scale)", yLabel: "Output |V| peak (V)", xFormat: value => value >= 1000 ? (value / 1000).toFixed(1) + "k" : value.toFixed(1) });
       $("plotLegend").textContent = output.name + " voltage magnitude";
       $("plotRange").textContent = engineering(frequencies[0], "Hz") + " → " + engineering(frequencies.at(-1), "Hz");
@@ -776,6 +994,7 @@ function runAnalysis() {
       setSummary(engineering(row.voltage, "V"), engineering(row.current, "A"), engineering(row.power, "W"));
       renderTable(final.components, "dc");
       renderNodes(final.nodes);
+      renderBJTResults([]);
       const points = result.samples.map(sample => ({ time: sample.time, voltage: sample.outputVoltage }));
       drawPlot(points, "time", "voltage", { xLabel: "Time (s)", yLabel: output.name + " voltage (V)", xFormat: value => value.toExponential(1) });
       $("plotLegend").textContent = output.name + " voltage";
