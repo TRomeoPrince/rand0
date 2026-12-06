@@ -257,7 +257,7 @@ export function parseBJTDescription(description) {
   if (typeof description !== "string" || !/\b(?:BJT|transistor|NPN|PNP|common[-\s]?emitter)\b/i.test(description)) return null;
   const source = description.replace(/kilo\s*ohms?/gi, "kΩ").replace(/mega\s*ohms?/gi, "MΩ");
   const read = (pattern, unitPattern = "(?:k|M|m|u|µ|n)?") => {
-    const match = source.match(new RegExp(pattern + "\\s*(?:\\([^)]*\\))?\\s*[:=]\\s*([0-9]+(?:\\.[0-9]+)?)\\s*" + unitPattern, "i"));
+    const match = source.match(new RegExp(pattern + "\\s*(?:\\([^)]*\\))?\\s*[:=]\\s*([0-9]+(?:\\.[0-9]+)?)\\s*(" + unitPattern + ")", "i"));
     return match ? prefixedValue(match) : null;
   };
   const VCC = read("(?:V[_\\s-]*CC|supply\\s+voltage)", "(?:k|m)?");
