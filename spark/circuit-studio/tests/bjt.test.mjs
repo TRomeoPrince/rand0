@@ -142,3 +142,21 @@ test("BJT model rejects invalid parameters and missing base nodes", () => {
     { id: "Q1", type: "bjt", n1: "C", n2: "E", base: "", betaF: 100 }
   ] }), /base node/i);
 });
+
+
+test("PNP common-emitter network solves with positive Q-point magnitudes", () => {
+  const circuit = { components: [
+    { id: "V1", type: "vsource", name: "VCC", n1: "VCC", n2: "0", value: 5, waveform: "dc", dc: 5 },
+    { id: "R1", type: "resistor", name: "R1", n1: "VCC", n2: "BASE", value: 10000 },
+    { id: "R2", type: "resistor", name: "R2", n1: "BASE", n2: "0", value: 30000 },
+    { id: "RC", type: "resistor", name: "RC", n1: "COLLECTOR", n2: "0", value: 1000 },
+    { id: "RE", type: "resistor", name: "RE", n1: "VCC", n2: "EMITTER", value: 100 },
+    { id: "Q1", type: "bjt", name: "Q1", n1: "COLLECTOR", base: "BASE", n2: "EMITTER", ...DEFAULT_BJT, polarity: "PNP" }
+  ] };
+  const result = solveDC(circuit);
+  const q = result.transistors.find(item => item.id === "Q1");
+  assert.ok(q.IC > 0 && q.IB > 0 && q.IE > 0);
+  assert.ok(q.VCE > 0);
+  assert.equal(q.polarity, "PNP");
+  assert.equal(q.region, "forward-active");
+});
