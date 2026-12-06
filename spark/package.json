@@ -5,7 +5,7 @@
   "type": "module",
   "description": "An offline engineering workbench and farewell gift for a CCE student",
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs network-lab/tests/*.test.mjs"
   },
   "engines": {
     "node": ">=20"
