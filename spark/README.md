@@ -4,6 +4,17 @@
 
 SPARK is an offline-capable **Computer & Communications Engineering (CCE)** workbench. It runs in a modern browser without accounts, telemetry, API keys, npm packages, frameworks or a build step.
 
+## Product structure
+
+SPARK is organised as a set of focused workspaces rather than one long engineering page. The main Engineer's Desk is the entry point and navigation hub. Each substantial tool opens in its own workspace, with its own controls, working area and results.
+
+- **Engineer's Desk** — overview and navigation to the individual labs.
+- **Circuit Studio** — Overview, Transistor Lab, Circuit Builder and Analysis workspaces, each reached from a persistent responsive navigation rail.
+- **HOP Network Lab** — a separate topology and packet-simulation workspace.
+- **Field Notebook** — a separate view for experiment notes and local backups.
+
+The workflow is deliberately progressive: describe or choose a problem, construct or verify its model, run the appropriate analysis, then inspect and export the results. Advanced controls stay in their relevant workspace instead of competing for attention on the opening screen.
+
 ## What's inside
 
 | Lab | What it does |
