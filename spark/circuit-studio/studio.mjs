@@ -209,11 +209,13 @@ function renderSchematic() {
       svg+='<path class="part" d="M-24 -28L31 0L-24 28Z"/><path class="source-mark" d="M-19 -13h9 M-14 -18v10 M-19 14h9"/>';
     }else if(component.type==="bjt"){
       svg+='<circle class="part" cx="0" cy="0" r="31"/><path class="part" d="M-14 -23V23 M-58 0H-14 M-14 -12L18 -27 M-14 12L18 27"/>';
-      svg+='<path class="source-mark" d="M18 27L7 24 M18 27L15 16"/>';
+      svg+=component.polarity==="PNP"
+        ? '<path class="source-mark" d="M7 24L18 27 M7 24L10 35"/>'
+        : '<path class="source-mark" d="M18 27L7 24 M18 27L15 16"/>';
     }
     svg+='<text class="symbol-name" x="0" y="-43">'+esc(label)+'</text>';
     svg+='<text class="symbol-value" x="0" y="'+(component.type==="opamp"?65:component.type==="bjt"?58:43)+'">'+esc(value)+'</text>';
-    const pins=component.type==="opamp"?["nonInv","inv","n1","n2"]:["n1","n2"];
+    const pins=component.type==="opamp"?["nonInv","inv","n1","n2"]:component.type==="bjt"?["base","n1","n2"]:["n1","n2"];
     for(const pin of pins){
       const pos=pinPosition(component,pin);
       const tx=pos.x-x,ty=pos.y-y;
