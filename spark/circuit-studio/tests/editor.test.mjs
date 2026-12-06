@@ -41,3 +41,16 @@ test("disconnecting a terminal creates a unique isolated node", () => {
   assert.equal(source.n1, "VIN");
   assert.equal(result.previousNode, "VIN");
 });
+
+test("op-amp input terminals can be connected and disconnected visually",()=>{
+  const circuitWithOpamp={components:[
+    {id:"U1",type:"opamp",n1:"OUT",n2:"0",nonInv:"VIN",inv:"FB"},
+    {id:"R1",type:"resistor",n1:"FB",n2:"0"}
+  ]};
+  const joined=connectTerminals(circuitWithOpamp,{componentId:"U1",pin:"nonInv"},{componentId:"R1",pin:"n1"});
+  assert.equal(joined.changed,true);
+  assert.equal(joined.circuit.components.find(c=>c.id==="U1").nonInv,"VIN");
+  assert.equal(joined.circuit.components.find(c=>c.id==="R1").n1,"VIN");
+  const isolated=disconnectTerminal(joined.circuit,{componentId:"U1",pin:"inv"});
+  assert.equal(isolated.circuit.components.find(c=>c.id==="U1").inv,"OPEN1");
+});

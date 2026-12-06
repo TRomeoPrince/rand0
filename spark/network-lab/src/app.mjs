@@ -1,4 +1,4 @@
-import {LAB_NAMES,createPreset,validateLab,simulatePing,subnet} from "./model.mjs";
+import {LAB_NAMES,createPreset,validateLab,simulatePing,simulateDHCP,subnet} from "./model.mjs";
 
 const $ = id => document.getElementById(id);
 const KEY = "hop.pocket-network.v1";
@@ -130,10 +130,20 @@ function renderInspector(){
   let form=field("Device name","name",device.name,'maxlength="48"');
   if(device.type==="host"){
     form+=field("IPv4 address","ip",device.ip)+field("Subnet mask or /prefix","mask",device.mask)+
-      field("Default gateway","gateway",device.gateway);
+      field("Default gateway","gateway",device.gateway)+field("VLAN ID (1–4094)","vlan",device.vlan??1)+
+      '<button type="button" class="small-button dhcp-request" id="requestDhcp">Request DHCP lease</button>'+
+      '<div class="inspector-note">'+(device.dhcp?"Address assigned by simulated DHCP.":"Static IPv4 configuration.")+'</div>';
+  } else if(device.type==="switch"){
+    form+=field("Access VLAN ID (1–4094)","vlan",device.vlan??1)+
+      '<div class="inspector-note">This switch model represents one access VLAN per switch. Trunk links and per-port VLAN tables are not modelled.</div>';
   } else if(device.type==="router"){
     form+=device.ifaces.map((iface,i)=>'<div class="iface-heading">INTERFACE '+(i+1)+'</div>'+
-      field("IPv4 address","ifaces."+i+".ip",iface.ip)+field("Subnet mask or /prefix","ifaces."+i+".mask",iface.mask)).join("");
+      field("IPv4 address","ifaces."+i+".ip",iface.ip)+field("Subnet mask or /prefix","ifaces."+i+".mask",iface.mask)+
+      field("VLAN ID (1–4094)","ifaces."+i+".vlan",iface.vlan??1)+
+      field("DHCP pool start","ifaces."+i+".dhcp.start",iface.dhcp?.start||"")+
+      field("DHCP pool end","ifaces."+i+".dhcp.end",iface.dhcp?.end||"")+
+      (device.ifaces.length>2?'<button type="button" class="ghost-button" data-remove-iface="'+i+'">Remove interface</button>':'')).join("")+
+      (device.ifaces.length<8?'<button type="button" class="small-button" data-add-iface="true">+ Add router interface</button>':'');
   } else {
     form+='<div class="inspector-note">A switch connects devices in the same layer-2 segment. This simplified model does not include VLANs or MAC tables.</div>';
   }
@@ -141,6 +151,27 @@ function renderInspector(){
     '<form id="deviceForm">'+form+'</form>'+
     '<div class="inspector-actions"><span class="inspector-tag">AUTO-SAVED</span><button class="remove-btn" id="removeSelected">Remove device</button></div>';
   $("deviceForm").addEventListener("change",onDeviceEdit);
+  $("deviceForm").addEventListener("click",event=>{
+    if(event.target.closest("#requestDhcp")){
+      const result=simulateDHCP(lab,device.id);
+      if(!result.ok){trace=result;renderTrace();flash(result.reason);return;}
+      device.ip=result.address;device.mask=result.mask;device.gateway=result.gateway;device.dhcp=true;
+      clearRun();trace=result;lab.preset="custom";freshRender();
+      flash("DHCP lease assigned: "+result.address);
+      return;
+    }
+    if(event.target.closest("[data-add-iface]")){
+      if(device.ifaces.length>=8)return;
+      const n=device.ifaces.length,base="172.16."+n;
+      device.ifaces.push({ip:base+".1",mask:"255.255.255.0",dhcp:{enabled:true,start:base+".100",end:base+".150"}});
+      lab.preset="custom";freshRender();flash("Router interface added.");return;
+    }
+    const remove=event.target.closest("[data-remove-iface]");
+    if(remove && device.ifaces.length>2){
+      device.ifaces.splice(Number(remove.dataset.removeIface),1);
+      lab.preset="custom";freshRender();flash("Router interface removed.");
+    }
+  });
   $("deviceForm").addEventListener("submit",e=>e.preventDefault());
   $("removeSelected").addEventListener("click",deleteSelected);
 }
@@ -150,7 +181,14 @@ function onDeviceEdit(event){
   const path=input.name.split(".");
   if(path[0]==="ifaces" && d.type==="router"){
     const i=Number(path[1]);
-    if([0,1].includes(i)&&["ip","mask"].includes(path[2]))d.ifaces[i][path[2]]=input.value.trim().slice(0,20);
+    if(Number.isInteger(i)&&i>=0&&i<d.ifaces.length&&["ip","mask"].includes(path[2]))d.ifaces[i][path[2]]=input.value.trim().slice(0,20);
+    else if(Number.isInteger(i)&&i>=0&&i<d.ifaces.length&&path[2]==="vlan")d.ifaces[i].vlan=Number(input.value);
+    else if(Number.isInteger(i)&&i>=0&&i<d.ifaces.length&&path[2]==="dhcp"&&["start","end"].includes(path[3])){
+      d.ifaces[i].dhcp=d.ifaces[i].dhcp||{enabled:true,start:"",end:""};
+      d.ifaces[i].dhcp[path[3]]=input.value.trim().slice(0,20);
+    }
+  }else if(path[0]==="vlan"){
+    d.vlan=Number(input.value);
   }else if(["name","ip","mask","gateway"].includes(path[0])){
     if(path[0]==="name")d.name=input.value.trim().slice(0,48)||d.type;
     else if(d.type==="host")d[path[0]]=input.value.trim().slice(0,20);
@@ -183,7 +221,8 @@ function renderTrace(){
     el.innerHTML='<div class="empty-state trace-empty"><span>↝</span><strong>Ready when you are.</strong><p>Run a ping to watch your network come to life, one hop at a time.</p></div>';
     return;
   }
-  el.innerHTML='<div class="trace-overview '+(trace.ok?"":"fail")+'"><span class="trace-symbol">'+(trace.ok?"✓":"!")+'</span><div><strong>'+esc(trace.summary)+'</strong><small>'+esc(trace.ok?"Simulated ICMP echo succeeded":"Check the diagnostic trace below")+'</small></div></div>'+
+  const protocolLabel=trace.protocol==="DHCP"?"Simulated DHCP DORA exchange":trace.protocol==="ICMP"?"Simulated ICMP echo":"Check the diagnostic trace below";
+  el.innerHTML='<div class="trace-overview '+(trace.ok?"":"fail")+'"><span class="trace-symbol">'+(trace.ok?"✓":"!")+'</span><div><strong>'+esc(trace.summary)+'</strong><small>'+esc(trace.ok?protocolLabel:"Check the diagnostic trace below")+'</small></div></div>'+
     '<ol class="trace-list">'+trace.steps.map((s,i)=>'<li class="'+(s.kind==="fail"?"trace-fail":"")+'"><span class="trace-index">'+String(i+1).padStart(2,"0")+'</span><div><strong>'+esc(s.title)+'</strong><p>'+esc(s.detail)+'</p></div></li>').join("")+'</ol>';
 }
 function selectNode(id){
@@ -225,8 +264,12 @@ function addDevice(type){
   const count=lab.devices.length;
   const base={id,type,name:type==="host"?"New computer":type==="switch"?"New switch":"New router",
     x:clamp(265+(count%4)*95,75,920),y:clamp(160+(count%3)*103,65,470)};
-  if(type==="host")Object.assign(base,{ip:"192.168.10."+(40+count),mask:"255.255.255.0",gateway:""});
-  if(type==="router")base.ifaces=[{ip:"192.168.10.1",mask:"255.255.255.0"},{ip:"10.0.20.1",mask:"255.255.255.0"}];
+  if(type==="host")Object.assign(base,{ip:"192.168.10."+(40+count),mask:"255.255.255.0",gateway:"",dhcp:false,vlan:1});
+  if(type==="switch")base.vlan=1;
+  if(type==="router")base.ifaces=[
+    {ip:"192.168.10.1",mask:"255.255.255.0",vlan:1,dhcp:{enabled:true,start:"192.168.10.100",end:"192.168.10.150"}},
+    {ip:"10.0.20.1",mask:"255.255.255.0",vlan:1,dhcp:{enabled:true,start:"10.0.20.100",end:"10.0.20.150"}}
+  ];
   lab.devices.push(base);
   lab.preset="custom";selected=id;selectedLink=null;connectMode=false;connectFrom=null;
   clearRun();freshRender();flash("Device added. Configure it in the inspector.");

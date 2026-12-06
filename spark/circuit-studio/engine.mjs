@@ -16,7 +16,7 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const ground = node => ["0", "gnd", "ground"].includes(String(node).trim().toLowerCase());
 const nodeName = node => ground(node) ? "0" : String(node || "").trim().toUpperCase();
 
-export const COMPONENT_TYPES = ["vsource", "isource", "resistor", "capacitor", "inductor", "diode"];
+export const COMPONENT_TYPES = ["vsource", "isource", "resistor", "capacitor", "inductor", "diode", "opamp"];
 export const DEFAULT_DIODE = { Is: 14.11e-9, n: 1.984, Vt: 0.02585, gmin: 1e-12 };
 
 export function parseEngineeringValue(input, expectedUnit = "") {
@@ -118,6 +118,15 @@ function makeTopology(circuit) {
     if (!component.n1 || !component.n2 || component.n1 === component.n2) throw new RangeError(component.name + " needs two different connection nodes.");
     if (!ground(component.n1)) nodes.add(component.n1);
     if (!ground(component.n2)) nodes.add(component.n2);
+    if (component.type === "opamp") {
+      component.nonInv = nodeName(component.nonInv);
+      component.inv = nodeName(component.inv);
+      component.gain = Number(component.gain ?? 100000);
+      if (!component.nonInv || !component.inv || !(component.gain > 0 && Number.isFinite(component.gain)))
+        throw new RangeError(component.name + " needs valid +/− input nodes and a positive finite open-loop gain.");
+      if (!ground(component.nonInv)) nodes.add(component.nonInv);
+      if (!ground(component.inv)) nodes.add(component.inv);
+    }
     if (["resistor", "capacitor", "inductor"].includes(component.type) && !(Number(component.value) > 0)) throw new RangeError(component.name + " must have a positive component value.");
     if (component.type === "diode" && !(Number(component.Is || DEFAULT_DIODE.Is) > 0 && Number(component.n || DEFAULT_DIODE.n) > 0)) throw new RangeError(component.name + " has an invalid diode model.");
     if (component.type === "vsource" && !Number.isFinite(Number(component.value))) throw new RangeError(component.name + " needs a finite voltage.");
@@ -126,7 +135,7 @@ function makeTopology(circuit) {
   if (!nodes.size) throw new RangeError("The circuit has no non-ground nodes.");
   const nodeList = [...nodes];
   const nodeIndex = new Map(nodeList.map((node, index) => [node, index]));
-  const branchComponents = circuit.components.filter(c => c.type === "vsource" || c.type === "inductor");
+  const branchComponents = circuit.components.filter(c => c.type === "vsource" || c.type === "inductor" || c.type === "opamp");
   const branchIndex = new Map(branchComponents.map((component, index) => [component.id, nodeList.length + index]));
   return { nodeList, nodeIndex, branchComponents, branchIndex, size: nodeList.length + branchComponents.length };
 }
@@ -190,6 +199,18 @@ function buildSystem(circuit, topology, mode, options = {}) {
     } else if (type === "isource") {
       const current = mode === "ac" ? sourceAC(component) : C(sourceAt(component, options.time || 0, mode));
       stampI(component.n1, component.n2, current);
+    } else if (type === "opamp") {
+      // Finite-gain ideal op-amp: V(out+) - V(out−) = Aol · (V+ - V−).
+      // Inputs draw no current; the output branch is an MNA unknown.
+      const k = branchIndex.get(component.id);
+      const op = ground(component.n1) ? -1 : nodeIndex.get(component.n1);
+      const on = ground(component.n2) ? -1 : nodeIndex.get(component.n2);
+      const ip = ground(component.nonInv) ? -1 : nodeIndex.get(component.nonInv);
+      const im = ground(component.inv) ? -1 : nodeIndex.get(component.inv);
+      if (op >= 0) { matrix[op][k] = add(matrix[op][k], C(1)); matrix[k][op] = add(matrix[k][op], C(1)); }
+      if (on >= 0) { matrix[on][k] = sub(matrix[on][k], C(1)); matrix[k][on] = sub(matrix[k][on], C(1)); }
+      if (ip >= 0) matrix[k][ip] = sub(matrix[k][ip], C(component.gain));
+      if (im >= 0) matrix[k][im] = add(matrix[k][im], C(component.gain));
     } else if (type === "diode") {
       const bias = options.diodeBias?.[component.id];
       if (mode === "ac") stampY(component.n1, component.n2, C(diodeSlope(component, bias || 0)));
@@ -259,7 +280,7 @@ function componentMeasurements(circuit, solved, mode = "dc", options = {}) {
         const previous = Number(options.previousVoltage?.[component.id] || 0);
         current = C(Number(component.value) / options.dt * (voltage.re - previous));
       }
-    } else if (component.type === "inductor" || component.type === "vsource") current = solved.branches[component.id] || C();
+    } else if (component.type === "inductor" || component.type === "vsource" || component.type === "opamp") current = solved.branches[component.id] || C();
     else if (component.type === "isource") current = mode === "ac" ? sourceAC(component) : C(sourceAt(component, options.time || 0, mode));
     else if (component.type === "diode") {
       if (mode === "ac") current = mul(C(diodeSlope(component, options.diodeBias?.[component.id] || 0)), voltage);

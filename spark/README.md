@@ -1,86 +1,94 @@
 # ✳ SPARK — The Engineer's Desk
 
-> **A farewell-for-now gift to the friend who loves computers, circuits and big questions.**
+> A hands-on engineering workspace for circuits, signals, networks and digital logic.
 
-SPARK is a visual, offline-capable **Computer & Communications Engineering (CCE)** mini-workbench: six interactive instruments, a personal field notebook, and a letter to the future engineer. HOP is included as its dedicated Network Lab module. It works entirely in the browser, with no accounts, telemetry, API keys, npm dependencies, frameworks or build step.
+SPARK is an offline-capable **Computer & Communications Engineering (CCE)** workbench. It runs in a modern browser without accounts, telemetry, API keys, npm packages, frameworks or a build step.
 
-## Instruments
+## What's inside
 
-| Lab | Interactive features |
+| Lab | What it does |
 | --- | --- |
-| **Signal Studio** | Idealized oscilloscope, sine/square/triangle/sawtooth generator, frequency (5–120 Hz), amplitude, phase, period, RMS and Vpp |
-| **Circuit Bench** | DC series/parallel resistor networks with adjustable source voltage and three components; accurate per-branch voltage, current and power |
-| **Circuit Studio** | Natural-language circuit drafts, a draggable schematic editor with terminal-to-terminal wiring and disconnect tools, editable netlists, DC operating point, nonlinear Shockley diode model, small-signal AC sweep and backward-Euler transient simulation for R/L/C, diodes and independent sources |
-| **Network Toolkit** | IPv4 CIDR explorer with network, broadcast, mask, wildcard, usable range, host count and binary display; correct /31 and /32 treatment |
-| **HOP Network Lab** | Editable topologies, computers, switches, routers, IP/gateway configuration, animated simulated ping and diagnostic trace |
-| **Logic Lab** | Two-bit gate simulator, AND/OR/XOR/NAND/NOR/XNOR truth tables and half-adder sum/carry |
-| **Field Notebook** | Save lab snapshots and reflections to localStorage, delete notes and export a portable JSON backup |
-| **A little letter** | A letter to someone who will keep learning and making things |
+| **Signal Studio** | Waveform generator and oscilloscope with frequency, amplitude, phase, period, RMS and peak-to-peak measurements |
+| **Circuit Bench** | DC series/parallel resistor networks with per-branch voltage, current and power |
+| **Circuit Studio** | Text-to-circuit drafts, draggable schematic editor, terminal wiring/disconnection, DC operating point, AC sweep and transient simulation |
+| **Engineering Tutor** | Offline, step-by-step ideal RLC worksheet for series and parallel networks |
+| **Network Toolkit** | IPv4/CIDR calculator with network, broadcast, mask, wildcard, usable range and binary display |
+| **HOP Network Lab** | Editable topology, IPv4 configuration, simulated ARP/DHCP exchanges, multi-router forwarding and ping diagnostics |
+| **Logic Lab** | AND/OR/XOR/NAND/NOR/XNOR truth tables and half-adder sum/carry |
+| **Field Notebook** | Local experiment snapshots and reflections, with JSON backup and restore |
+| **A little letter** | A personal note for the engineer who keeps learning and making things |
 
-A theme switcher, keyboard quick-jump (**Ctrl/⌘ + K**), responsive layout and accessible labels complete the experience.
+Circuit Studio's component palette supports drag-and-drop placement of resistors, capacitors, inductors, diodes, independent sources and a finite-gain op-amp. Its schematic editor also supports moving parts, joining terminals into a shared net and disconnecting a terminal.
 
-## Run it
+After a successful analysis, **Export report** downloads a self-contained HTML report containing the circuit, node potentials and component results. Open it and choose **Print → Save as PDF**.
 
-From the repo root:
+## Start SPARK on Windows
 
-~~~bash
-cd spark
+1. Download or clone this repository.
+2. Open the repository's root folder (the folder containing `Start-SPARK.bat`).
+3. Double-click **Start-SPARK.bat**.
+4. SPARK opens in your browser at a local address.
+
+The launcher requires Python 3. It starts the server from the repository root, checks ports 8080–8090 and chooses the first available one, binds only to your own computer, then opens `/spark/`. Keep the server window open while using SPARK; close it to stop the server.
+
+## Start it manually
+
+From the repository root:
+
+```powershell
 python -m http.server 8080
-~~~
+```
 
-Open http://localhost:8080. A local web server is needed for ES modules on most browsers; opening via file:// can block module imports.
+Open `http://localhost:8080/spark/`.
 
-To run the **zero-dependency test suite**:
+Alternatively, if you start the server from inside the `spark/` folder, open `http://localhost:8080/`. A local web server is needed because browsers may block JavaScript modules opened directly with `file://`.
 
-~~~bash
-cd spark
+## Tests
+
+From the `spark/` folder, run the zero-dependency test suite:
+
+```bash
 npm test
-~~~
+```
 
-Requires Node 20+; the tests use built-in node:test.
+Requires Node.js 20+; tests use the built-in `node:test` runner. GitHub Actions also checks JavaScript syntax and runs the suite.
 
 ## GitHub Pages
 
-The application lives under /spark/, so if Pages is enabled for this repository and the branch is published, visit the /spark/ URL. Publishing a *feature branch* requires choosing that branch in Settings → Pages, or merging this folder onto the already-published branch. **This repository does not automatically change your existing Pages deployment.**
+The application lives under `/spark/`. If Pages is enabled and publishes the repository root on the chosen branch, the application URL ends in `/spark/`. Committing the app does not enable or change Pages settings automatically.
 
 ## Accuracy and scope
 
-- This is an **educational ideal-component simulator**, not calibrated lab equipment or a safety tool for physical electronics.
-- Circuit Studio is a SPICE-style teaching solver, not a complete SPICE implementation. It supports resistors, capacitors, inductors, independent voltage/current sources and a simplified Shockley diode model. AC analysis linearises diodes around the DC operating point; transient analysis uses backward Euler. Text parsing drafts a likely topology and visibly lists assumptions. The schematic editor supports moving components, merging nets by connecting two terminals, and splitting a terminal from its net. Uploaded images are references only; wires and symbols are not automatically recognised.
-- The circuit bench uses ideal resistors and an ideal DC voltage source. All resistances must be strictly positive.
-- Waveforms are idealized, with no distortion, aliasing model or noise. RMS values use closed-form ratios for zero-centered waves.
-- Network calculations use a 32-bit IPv4 model and RFC 3021 for /31 point-to-point subnets. Private/public label refers specifically to RFC 1918 address space, *not* routability or IP allocation status. HOP is a separate teaching simulator: it models a limited topology and simulated ICMP-style ping; it does not send real packets.
-- Notes are stored locally in the current browser. **Export before clearing site data.** Lab data never leaves the device.
+- SPARK is an educational ideal-component workbench, not calibrated lab equipment, certified design software or a safety tool for physical electronics.
+- Circuit Studio uses modified nodal analysis. Supported components are resistors, capacitors, inductors, independent voltage/current sources, a simplified Shockley diode and a finite-open-loop-gain ideal op-amp. The op-amp model does not include supply rails, output saturation, slew rate, input offset, bias current or output-current limits. It is not a transistor-level op-amp model.
+- AC analysis linearises diodes around their DC bias point. Transient analysis uses backward Euler. This is SPICE-style teaching software, not a complete SPICE implementation.
+- The Engineering Tutor is deterministic and offline, not a generative AI assistant. It supports ideal series/parallel RLC calculations, infers topology from wording, and lists assumptions. Its source magnitude is treated as peak voltage. Verify the actual wiring and whether the supplied source value is peak or RMS.
+- The current component library does not yet include BJT/MOSFET transistor models, transformer coupling, or general controlled sources.
+- HOP simulates ARP resolution, DHCP Discover/Offer/Request/Acknowledgement, basic access VLAN segmentation and directly connected multi-router forwarding. It supports up to eight interfaces per router in the teaching model. It does not send real ICMP, ARP or DHCP packets. VLANs are simplified to one access VLAN per switch; trunk links, per-port VLAN tables and 802.1Q tagging are not modelled. Dynamic routing protocols, MAC learning tables, NAT, TCP and firewalls are also outside the current model.
+- Network Toolkit uses a 32-bit IPv4 model and handles /31 point-to-point and /32 host routes. Its private/public label refers to RFC 1918 address space, not global routability or allocation status.
+- Field Notebook, Circuit Studio's saved circuit and HOP's topology are stored locally in the current browser. Export backups before clearing site data. Data is not synced between browsers or devices.
 
-## Architecture
+## Project layout
 
-~~~text
+```text
 spark/
-├── index.html            semantic single-page interface
-├── assets/
-│   ├── app.mjs           view navigation, instruments, scope rendering, notebook
-│   ├── core.mjs          testable pure engineering calculations
-│   ├── icon.svg          custom SPARK icon
-│   └── style.css         responsive themeable design system
-├── circuit-studio/       text-to-netlist circuit builder and SPICE-style teaching solver\n│   ├── engine.mjs          MNA, diode, AC and transient calculations\n│   ├── studio.mjs          editor, schematic, plots and browser UI\n│   ├── studio.css          responsive Circuit Studio design\n│   └── tests/              solver and parser unit tests\n├── network-lab/          HOP visual network simulator (independent module)
+├── index.html
+├── assets/                 Main SPARK interface and calculation library
+├── circuit-studio/
+│   ├── engine.mjs          MNA, device models, AC and transient calculations
+│   ├── editor.mjs          schematic layout, net connection and disconnection helpers
+│   ├── tutor.mjs           Offline RLC teaching calculations
+│   ├── studio.mjs          Schematic editor, solver UI and report export
+│   └── tests/              Solver and tutor tests
+├── network-lab/
 │   ├── index.html
-│   ├── styles.css
-│   ├── src/                topology, IPv4 and ping model + browser UI
-│   └── tests/              HOP model unit tests
+│   ├── src/model.mjs       IPv4, ARP, DHCP, routing and topology model
+│   ├── src/app.mjs         Network Lab browser interface
+│   └── tests/              Model tests
 ├── tests/
-│   └── core.test.mjs     deterministic Node unit tests
-├── package.json          zero-dependency npm test command
-└── README.md
-~~~
-
-HOP opens from the SPARK sidebar and overview card. Its editor, model, local save and offline cache remain isolated under `network-lab/`; the original SPARK subnet toolkit and circuit bench are left intact. Start the server from `spark/` as described above, then choose **Network Lab**. Its standalone module URL is `http://localhost:8080/network-lab/` when serving that folder.
-
-## Extend it
-
-Good next experiments: richer SPICE device models, transformer and op-amp models, controlled sources, FFT spectrum, Karnaugh map simplification, and automatic schematic image recognition. Circuit Studio currently accepts an uploaded image as a visual reference; it does not claim to extract wires or components automatically.
-
-The app is built from vanilla HTML, CSS and JavaScript because the best gift for a curious engineer is something they can truly **open, understand, modify and own**.
+└── package.json
+```
 
 **Keep learning. Keep building. Keep the spark.**
 
-*Gift edition · 1 December 2026 · MIT License (repository root).*
+*SPARK 2.0 · MIT License (repository root).*

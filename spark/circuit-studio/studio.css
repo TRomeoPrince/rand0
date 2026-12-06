@@ -168,3 +168,22 @@ footer a { color: var(--green-dark); text-decoration: none; }
   footer span:nth-child(2) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+
+/* SPARK 2.0 additions: draggable component palette, tutor and report controls. */
+.component-palette{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px 11px;margin-bottom:10px;border:1px solid var(--line);border-radius:9px;background:var(--paper-soft)}
+.component-palette>span{margin-right:auto;color:var(--faint);font:800 9px/1 monospace;letter-spacing:.08em}
+.component-palette button{border:1px solid var(--line-strong);border-radius:7px;padding:7px 9px;background:var(--paper);color:var(--green-dark);font-size:10px;font-weight:750;cursor:grab}
+.component-palette button:active{cursor:grabbing}
+.schematic.drag-ready{outline:2px dashed var(--green);outline-offset:-7px;background-color:#f0f7ef}
+.tutor-results{margin-top:15px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--paper-soft)}
+.tutor-results h3{margin:0 0 8px;font-size:14px}
+.tutor-results p{margin:4px 0;color:var(--muted);font-size:11px;line-height:1.65}
+.tutor-results ol{display:grid;gap:8px;margin:12px 0;padding-left:21px}
+.tutor-results li{padding-left:3px;color:var(--ink);font-size:11px;line-height:1.6}
+.tutor-results li strong{display:block;margin-bottom:2px}
+.tutor-results code{display:inline-block;padding:2px 5px;border-radius:4px;background:#edf2eb;color:#315d43}
+.tutor-warnings{margin-top:12px;padding:10px 12px;border-left:3px solid var(--orange);background:#fff9ed;color:#72552d;font-size:10px;line-height:1.7}
+.component-meta label{display:flex;align-items:center;gap:5px;color:var(--faint);font:700 9px monospace}
+.component-meta input{padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--paper-soft);color:var(--ink);font-size:10px}
+@media(max-width:720px){.component-palette>span{width:100%}.component-palette button{flex:1}.report-button{grid-column:span 2}}

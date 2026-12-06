@@ -17,27 +17,32 @@
   <main>
     <section class="intro">
       <div><div class="eyebrow">ENGINEERING WORKSPACE / 06</div><h1>Describe it.<br><em>Build it. Solve it.</em></h1><p>Turn a circuit description into an editable schematic, calculate its operating point, inspect AC behaviour and watch its response over time.</p></div>
-      <div class="intro-stamp"><span>SPICE-LITE</span><strong>R · L · C<br>DIODE · SOURCES</strong><small>EDUCATIONAL SIMULATION</small></div>
+      <div class="intro-stamp"><span>SPICE-LITE</span><strong>R · L · C<br>DIODE · OP-AMP</strong><small>EDUCATIONAL SIMULATION</small></div>
     </section>
 
     <section class="panel describe-panel">
       <div class="panel-heading"><div><span class="step">01</span><div><h2>Describe your circuit</h2><p>Use ordinary language. Include values, source type and frequency when known.</p></div></div><span class="tag">TEXT → DRAFT</span></div>
       <label class="sr-only" for="description">Circuit description</label>
       <textarea id="description" rows="4" placeholder="Example: A 12 V AC source at 50 Hz feeds a 10 kΩ resistor, a 100 mH inductor, a 10 µF capacitor, a 1N4007 diode and a 1 kΩ load in series."></textarea>
-      <div class="action-row"><button class="button primary" id="buildFromText">Build from description ↗</button><button class="button secondary" id="loadExample">Load RLC + diode example</button><button class="text-button" id="clearDescription">Clear</button></div>
+      <div class="action-row"><button class="button primary" id="buildFromText">Build from description ↗</button><button class="button secondary" id="tutorRLC">Explain & calculate</button><button class="button secondary" id="loadExample">Load RLC + diode example</button><button class="text-button" id="clearDescription">Clear</button></div>
       <div id="parseWarnings" class="notice" hidden></div>
+      <div id="tutorResults" class="tutor-results" hidden aria-live="polite"></div>
     </section>
 
     <section class="work-grid">
       <section class="panel components-panel">
         <div class="panel-heading"><div><span class="step">02</span><div><h2>Component & connection editor</h2><p>Values use SI units with engineering prefixes, e.g. 10k, 100m, 10u.</p></div></div><span class="tag">EDITABLE NETLIST</span></div>
-        <div class="component-toolbar"><label for="newType">Add component</label><select id="newType"><option value="resistor">Resistor</option><option value="capacitor">Capacitor</option><option value="inductor">Inductor</option><option value="diode">Diode</option><option value="vsource">Voltage source</option><option value="isource">Current source</option></select><button class="button secondary small" id="addComponent">+ Add</button></div>
+        <div class="component-toolbar"><label for="newType">Add component</label><select id="newType"><option value="resistor">Resistor</option><option value="capacitor">Capacitor</option><option value="inductor">Inductor</option><option value="diode">Diode</option><option value="vsource">Voltage source</option><option value="isource">Current source</option><option value="opamp">Finite-gain op-amp</option></select><button class="button secondary small" id="addComponent">+ Add</button></div>
         <div id="componentList" class="component-list"></div>
         <div class="component-footer"><button class="text-button" id="saveCircuit">Save in this browser</button><button class="text-button" id="exportCircuit">Export JSON ↓</button><button class="text-button danger" id="resetCircuit">Reset circuit</button></div>
       </section>
 
       <section class="panel schematic-panel">
         <div class="panel-heading"><div><span class="step">03</span><div><h2>Schematic editor</h2><p>Move parts, join terminals and edit the same circuit the solver analyses.</p></div></div><span class="tag">INTERACTIVE</span></div>
+        <div class="component-palette" id="componentPalette" aria-label="Drag components onto the schematic">
+          <span>DRAG TO CANVAS</span>
+          <button type="button" draggable="true" data-component-type="resistor">R · Resistor</button><button type="button" draggable="true" data-component-type="capacitor">C · Capacitor</button><button type="button" draggable="true" data-component-type="inductor">L · Inductor</button><button type="button" draggable="true" data-component-type="diode">D · Diode</button><button type="button" draggable="true" data-component-type="vsource">V · Voltage</button><button type="button" draggable="true" data-component-type="isource">I · Current</button><button type="button" draggable="true" data-component-type="opamp">U · Op-amp</button>
+        </div>
         <div class="schematic-toolbar" role="toolbar" aria-label="Schematic tools">
           <div class="schematic-tool-group">
             <button type="button" class="schematic-tool active" id="moveTool" aria-pressed="true">↖ Move</button>
@@ -68,6 +73,7 @@
         <div class="field transient-control" hidden><label for="timeStep">Time step (s)</label><input id="timeStep" type="number" min="0.000001" value="0.0001" step="any"></div>
         <div class="field"><label for="outputComponent">Output across</label><select id="outputComponent"></select></div>
         <button class="button primary run-button" id="runAnalysis">Run analysis ▶</button>
+        <button class="button secondary report-button" id="exportReport" disabled>Export report ↓</button>
       </div>
       <p id="analysisError" class="error" role="alert" hidden></p>
       <div id="analysisStatus" class="analysis-status">Ready. Edit the draft or load an example, then run an analysis.</div>
