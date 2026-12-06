@@ -653,8 +653,11 @@ function exportReport() {
     const value = component.type === "diode" ? (component.model || "Shockley diode") :
       component.type === "opamp" ? "Aol " + (component.gain ?? 100000) :
       String(component.value ?? "");
+    const terminals = component.type === "opamp"
+      ? "OUT " + component.n1 + " / REF " + component.n2 + " · + " + component.nonInv + " · − " + component.inv
+      : component.n1 + " → " + component.n2;
     return '<tr><td>' + esc(component.name || component.id) + '</td><td>' + esc(component.type) +
-      '</td><td>' + esc(component.n1) + ' → ' + esc(component.n2) + '</td><td>' + esc(value) + '</td></tr>';
+      '</td><td>' + esc(terminals) + '</td><td>' + esc(value) + '</td></tr>';
   }).join("");
   const resultRows = report.rows.map(row => {
     const ac = report.mode === "AC sweep";
