@@ -167,7 +167,10 @@ $("componentList").addEventListener("change", event => {
   if (!component) return;
   const field = input.dataset.field;
   try {
-    if (field === "value") component.value = parseEngineeringValue(input.value, meta[component.type].expected);
+    if (field === "value") {
+      component.value = parseEngineeringValue(input.value, meta[component.type].expected);
+      if (component.type === "vsource" && component.waveform === "dc") component.dc = component.value;
+    }
     else if (field === "frequency") component.frequency = Number(input.value);
     else if (field === "name") component.name = input.value.trim() || component.id;
     else if (field === "waveform") {

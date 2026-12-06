@@ -65,7 +65,7 @@ function sourceAt(component, time, mode) {
 }
 
 function sourceAC(component) {
-  const amplitude = Number(component.acAmplitude ?? component.value ?? 0);
+  const amplitude = Number(component.acAmplitude ?? (component.waveform === "dc" ? 0 : component.value ?? 0));
   const phase = Number(component.phase || 0) * Math.PI / 180;
   return C(amplitude * Math.cos(phase), amplitude * Math.sin(phase));
 }

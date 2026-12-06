@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { solveDC, solveAC, simulateTransient, parseCircuitDescription, createExampleCircuit } from "../engine.mjs";
+import { solveDC, solveAC, simulateTransient, parseCircuitDescription, createExampleCircuit, parseEngineeringValue } from "../engine.mjs";
 
 const near = (actual, expected, tolerance = 1e-4) => assert.ok(Math.abs(actual - expected) <= tolerance, actual + " was not within " + tolerance + " of " + expected);
 
@@ -69,4 +69,20 @@ test("invalid and singular circuit inputs fail with a useful error", () => {
   assert.throws(() => solveDC({ components: [
     { id: "R1", type: "resistor", name: "R1", n1: "A", n2: "A", value: 1000 }
   ] }), /two different connection nodes/i);
+});
+
+test("engineering prefixes are interpreted in SI units", () => {
+  assert.equal(parseEngineeringValue("10k", "ohm"), 10000);
+  near(parseEngineeringValue("100m", "h"), 0.1);
+  near(parseEngineeringValue("10u", "f"), 10e-6, 1e-15);
+  assert.equal(parseEngineeringValue("10M", "ohm"), 10e6);
+});
+
+test("a DC-only source does not become an AC excitation", () => {
+  const circuit = { components: [
+    { id: "V1", type: "vsource", name: "V1", n1: "VIN", n2: "0", value: 5, waveform: "dc", dc: 5 },
+    { id: "R1", type: "resistor", name: "R1", n1: "VIN", n2: "0", value: 1000 }
+  ] };
+  const [point] = solveAC(circuit, [1000]);
+  near(point.nodes.VIN.magnitude, 0, 1e-8);
 });
