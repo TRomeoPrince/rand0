@@ -30,10 +30,12 @@ jobs:
           node --check assets/app.mjs
           node --check tests/core.test.mjs
           node --check circuit-studio/engine.mjs
+          node --check circuit-studio/bjt.mjs
           node --check circuit-studio/editor.mjs
           node --check circuit-studio/studio.mjs
           node --check circuit-studio/tutor.mjs
           node --check circuit-studio/tests/engine.test.mjs
+          node --check circuit-studio/tests/bjt.test.mjs
           node --check circuit-studio/tests/editor.test.mjs
           node --check circuit-studio/tests/tutor.test.mjs
           node --check network-lab/src/model.mjs
