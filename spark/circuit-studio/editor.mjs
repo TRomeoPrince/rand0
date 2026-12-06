@@ -26,13 +26,13 @@ function findTerminal(circuit, terminal) {
   if (!terminal || typeof terminal.pin !== "string") throw new RangeError("Choose a valid component terminal.");
   const component = circuit.components.find(item => item.id === terminal.componentId);
   if (!component) throw new RangeError("The selected component no longer exists.");
-  const allowed = component.type === "opamp" ? ["n1","n2","nonInv","inv"] : ["n1","n2"];
+  const allowed = component.type === "opamp" ? ["n1","n2","nonInv","inv"] : component.type === "bjt" ? ["n1","n2","base"] : ["n1","n2"];
   if (!allowed.includes(terminal.pin)) throw new RangeError("That terminal does not exist on this component.");
   return component;
 }
 
 function nextNodeName(components, prefix = "N") {
-  const used = new Set(components.flatMap(component => [String(component.n1), String(component.n2), ...(component.type==="opamp"?[String(component.nonInv),String(component.inv)]:[])]));
+  const used = new Set(components.flatMap(component => [String(component.n1), String(component.n2), ...(component.type==="opamp"?[String(component.nonInv),String(component.inv)]:component.type==="bjt"?[String(component.base)]:[])]));
   let index = 1;
   while (used.has(prefix + index)) index++;
   return prefix + index;
@@ -55,7 +55,7 @@ export function connectTerminals(circuit, first, second) {
   const node = existing.includes("0") ? "0" : (existing[0] || nextNodeName(components));
   const replaced = new Set(existing.filter(name => name !== node));
   for (const component of components) {
-    for (const pin of ["n1", "n2", "nonInv", "inv"]) {
+    for (const pin of ["n1", "n2", "nonInv", "inv", "base"]) {
       if (replaced.has(String(component[pin] ?? ""))) component[pin] = node;
     }
   }
