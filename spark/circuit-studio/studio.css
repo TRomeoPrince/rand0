@@ -65,13 +65,32 @@ main { width: min(1440px, calc(100% - 48px)); margin: 0 auto; padding: 52px 0 70
 .component-row .value-cell small { display: block; margin-top: 4px; color: var(--faint); font: 700 8px/1 monospace; }
 .component-row .remove { width: 26px; height: 28px; border: 1px solid var(--line); border-radius: 6px; color: var(--red); background: white; font-size: 16px; }
 .component-footer { display: flex; flex-wrap: wrap; gap: 15px; padding-top: 15px; margin-top: 14px; border-top: 1px solid var(--line); }
-.schematic { min-height: 300px; display: grid; place-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background-color: #fbfcfa; background-image: radial-gradient(#dce5db 1px, transparent 1px); background-size: 17px 17px; overflow-x: auto; }
-.schematic svg { width: 100%; min-width: 360px; max-height: 390px; }
-.schematic .wire { fill: none; stroke: #547461; stroke-width: 2.3; stroke-linecap: round; }
-.schematic .part { fill: #fff; stroke: #28784b; stroke-width: 2.2; }
-.schematic .part-label { fill: #1b3526; font: 700 11px monospace; text-anchor: middle; }
-.schematic .node-label { fill: #738579; font: 700 9px monospace; text-anchor: middle; }
-.schematic .ground-line { stroke: #547461; stroke-width: 1.8; }
+.schematic-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
+.schematic-tool-group { display: flex; gap: 5px; flex-wrap: wrap; }
+.schematic-tool { padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: #fff; color: var(--muted); font-size: 10px; font-weight: 800; }
+.schematic-tool.active { border-color: #9ac4a6; background: var(--green-soft); color: var(--green-dark); }
+.arrange-tool { color: var(--green-dark); }
+.schematic-hint { min-height: 30px; margin: 0 0 8px; color: var(--muted); font-size: 10px; line-height: 1.55; }
+.schematic { min-height: 330px; display: block; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfa; overflow: auto; touch-action: none; }
+.schematic svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.schematic .net-wire, .schematic .net-drop { fill: none; stroke: #8aa28e; stroke-width: 2; stroke-linecap: round; }
+.schematic .net-junction { fill: #547461; stroke: #fbfcfa; stroke-width: 1; }
+.schematic .net-label { fill: #728478; font: 700 9px monospace; }
+.schematic .component-lead { stroke: #547461; stroke-width: 2.2; }
+.schematic .part { fill: #fff; stroke: #28784b; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.schematic .source-mark { fill: none; stroke: #28784b; stroke-width: 1.6; stroke-linecap: round; }
+.schematic .symbol-group { cursor: grab; outline: none; }
+.schematic .symbol-group:active { cursor: grabbing; }
+.schematic .symbol-group.is-selected .part { stroke: var(--orange); stroke-width: 3; }
+.schematic .symbol-group.is-selected .component-lead { stroke: var(--orange); }
+.schematic .symbol-name { fill: #1b3526; font: 800 11px monospace; text-anchor: middle; }
+.schematic .symbol-value { fill: #738579; font: 650 9px monospace; text-anchor: middle; }
+.schematic .pin-label { fill: #87938b; font: 700 8px monospace; text-anchor: middle; pointer-events: none; }
+.schematic .terminal { fill: #fff; stroke: #28784b; stroke-width: 2; cursor: crosshair; }
+.schematic .terminal:hover { fill: #dff1e3; stroke-width: 3; }
+.schematic .terminal.is-pending { fill: #f6c77e; stroke: #a96519; stroke-width: 3; }
+.schematic.mode-wire { cursor: crosshair; }
+.schematic.mode-disconnect { cursor: not-allowed; }
 .schematic-key { display: flex; gap: 16px; flex-wrap: wrap; padding: 10px 2px 15px; color: var(--faint); font: 700 9px monospace; }
 .schematic-key span { display: flex; align-items: center; gap: 6px; }
 .key-wire { width: 18px; height: 2px; background: #547461; }
@@ -137,6 +156,7 @@ footer a { color: var(--green-dark); text-decoration: none; }
   .intro h1 { font-size: 47px; }
   .describe-panel, .components-panel, .schematic-panel, .analysis-panel, .result-panel, .plot-panel { padding: 17px; }
   .panel-heading .tag { display: none; }
+  .schematic-tool { padding: 8px 8px; font-size: 9px; }
   .component-row { grid-template-columns: 43px minmax(0,1fr) minmax(0,1fr) 27px; }
   .component-row .node-one, .component-row .node-two { grid-row: 2; }
   .component-row .value-cell { grid-column: 2 / 4; grid-row: 2; }

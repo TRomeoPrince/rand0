@@ -37,8 +37,17 @@
       </section>
 
       <section class="panel schematic-panel">
-        <div class="panel-heading"><div><span class="step">03</span><div><h2>Live schematic</h2><p>Connections are drawn from the node names in your netlist.</p></div></div><span class="tag">SCHEMATIC</span></div>
-        <div id="schematic" class="schematic" role="img" aria-label="Circuit schematic preview"></div>
+        <div class="panel-heading"><div><span class="step">03</span><div><h2>Schematic editor</h2><p>Move parts, join terminals and edit the same circuit the solver analyses.</p></div></div><span class="tag">INTERACTIVE</span></div>
+        <div class="schematic-toolbar" role="toolbar" aria-label="Schematic tools">
+          <div class="schematic-tool-group">
+            <button type="button" class="schematic-tool active" id="moveTool" aria-pressed="true">↖ Move</button>
+            <button type="button" class="schematic-tool" id="wireTool" aria-pressed="false">⌁ Wire</button>
+            <button type="button" class="schematic-tool" id="disconnectTool" aria-pressed="false">⊗ Disconnect</button>
+          </div>
+          <button type="button" class="schematic-tool arrange-tool" id="autoLayout">Auto arrange</button>
+        </div>
+        <p id="schematicHint" class="schematic-hint">Move mode: drag a component to reposition it. Choose Wire, then click two terminals to join their nets.</p>
+        <div id="schematic" class="schematic" role="application" aria-label="Interactive circuit schematic editor" tabindex="0"></div>
         <div class="schematic-key"><span><i class="key-wire"></i> Connection</span><span><i class="key-part"></i> Component</span><span>0 = Ground</span></div>
         <div class="image-import">
           <div><b>Have a circuit photograph?</b><p>Attach it as a visual reference, then confirm component values and wire connections in the editor.</p></div>
