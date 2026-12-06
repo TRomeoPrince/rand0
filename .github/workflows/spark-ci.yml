@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    name: Verify SPARK and HOP engineering modules
+    name: Verify pure calculation core
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -29,11 +29,5 @@ jobs:
           node --check assets/core.mjs
           node --check assets/app.mjs
           node --check tests/core.test.mjs
-          node --check circuit-studio/engine.mjs
-          node --check circuit-studio/studio.mjs
-          node --check circuit-studio/tests/engine.test.mjs
-          node --check network-lab/src/model.mjs
-          node --check network-lab/src/app.mjs
-          node --check network-lab/tests/model.test.mjs
       - name: Run unit tests
         run: npm test

@@ -353,9 +353,3 @@ td:first-child { color: var(--ink); font-weight: 760; }
 @media (prefers-reduced-motion: reduce) {
  *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
-
-
-/* External modules use the same SPARK navigation and instrument-card language. */
-.nav-item[href] { text-decoration: none; cursor: pointer; }
-a.feature-card { text-decoration: none; font: inherit; cursor: pointer; }
-.feature-card.network-lab-card { grid-column: span 2; }
