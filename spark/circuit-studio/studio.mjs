@@ -2,12 +2,18 @@ import {
   COMPONENT_TYPES, DEFAULT_DIODE, createExampleCircuit, parseEngineeringValue,
   parseCircuitDescription, solveDC, solveAC, simulateTransient
 } from "./engine.mjs";
+import { layoutCircuit, connectTerminals, disconnectTerminal } from "./editor.mjs";
 
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = "spark-circuit-studio-v1";
 let circuit = createExampleCircuit();
 let imageUrl = null;
 let plotState = null;
+let editorMode = "move";
+let pendingTerminal = null;
+let selectedComponentId = null;
+let dragState = null;
+let suppressSchematicClick = false;
 
 const meta = {
   resistor: { label: "RES", unit: "Ω", expected: "ohm", default: 1000 },
@@ -80,6 +86,7 @@ function renderComponents() {
     }
     host.append(row);
   }
+  circuit = layoutCircuit(circuit);
   updateOutputOptions();
   renderSchematic();
 }
@@ -102,44 +109,83 @@ function updateOutputOptions() {
 }
 
 function renderSchematic() {
-  const nodes = [...new Set(circuit.components.flatMap(c => [c.n1, c.n2]))];
-  const positions = new Map(nodes.map((node, index) => [node, 65 + index * 125]));
-  const width = Math.max(420, 120 + nodes.length * 125);
-  const height = Math.max(190, 95 + circuit.components.length * 58);
-  const center = node => positions.get(node) || 65;
-  let svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Circuit netlist drawing">';
-  for (const node of nodes) {
-    const x = center(node);
-    svg += '<line class="ground-line" x1="' + x + '" y1="35" x2="' + x + '" y2="' + (height - 30) + '" opacity=".14"/>';
-    svg += '<text class="node-label" x="' + x + '" y="20">' + esc(node) + '</text>';
-    if (node === "0") svg += '<path class="ground-line" d="M' + (x - 9) + ' ' + (height - 20) + 'h18 M' + (x - 6) + ' ' + (height - 14) + 'h12 M' + (x - 3) + ' ' + (height - 8) + 'h6"/>';
-  }
-  circuit.components.forEach((component, index) => {
-    const y = 54 + index * 58;
-    const x1 = center(component.n1), x2 = center(component.n2);
-    const left = Math.min(x1, x2), right = Math.max(x1, x2);
-    const middle = (left + right) / 2;
-    const boxWidth = Math.min(96, Math.max(60, right - left - 24));
-    const label = (component.name || component.id) + " · " + meta[component.type].label;
-    svg += '<path class="wire" d="M' + left + ' ' + y + 'H' + (middle - boxWidth / 2) + ' M' + (middle + boxWidth / 2) + ' ' + y + 'H' + right + '"/>';
-    if (component.type === "vsource" || component.type === "isource") {
-      svg += '<circle class="part" cx="' + middle + '" cy="' + y + '" r="19"/><text class="part-label" x="' + middle + '" y="' + (y + 4) + '">' + (component.type === "vsource" ? "V" : "I") + '</text>';
-    } else if (component.type === "capacitor") {
-      svg += '<path class="part" d="M' + (middle - 7) + ' ' + (y - 19) + 'v38 M' + (middle + 7) + ' ' + (y - 19) + 'v38"/>';
-    } else if (component.type === "inductor") {
-      svg += '<path class="part" d="M' + (middle - 30) + ' ' + y + 'a8 8 0 0 1 16 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0"/>';
-    } else if (component.type === "diode") {
-      svg += '<path class="part" d="M' + (middle - 17) + ' ' + (y - 14) + 'L' + (middle + 8) + ' ' + y + 'L' + (middle - 17) + ' ' + (y + 14) + 'Z M' + (middle + 12) + ' ' + (y - 17) + 'v34"/>';
-    } else {
-      svg += '<rect class="part" x="' + (middle - boxWidth / 2) + '" y="' + (y - 16) + '" width="' + boxWidth + '" height="32" rx="5"/>';
+  const components = circuit.components;
+  const terminalsByNode = new Map();
+  for (const component of components) {
+    for (const pin of ["n1", "n2"]) {
+      const node = String(component[pin] ?? "");
+      if (!terminalsByNode.has(node)) terminalsByNode.set(node, []);
+      terminalsByNode.get(node).push({
+        componentId: component.id,
+        pin,
+        x: Number(component.x) + (pin === "n1" ? -58 : 58),
+        y: Number(component.y)
+      });
     }
-    svg += '<text class="part-label" x="' + middle + '" y="' + (y + 33) + '">' + esc(label) + '</text>';
+  }
+  const nodes = [...terminalsByNode.keys()].sort((a, b) => a.localeCompare(b));
+  const maxX = Math.max(760, ...components.map(component => Number(component.x) + 100));
+  const maxY = Math.max(430, ...components.map(component => Number(component.y) + 95));
+  const width = maxX + 70;
+  const height = maxY + 40;
+  let svg = '<svg class="schematic-svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Editable circuit schematic">';
+  svg += '<defs><pattern id="schematicGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#dce5db"/></pattern></defs>';
+  svg += '<rect width="100%" height="100%" fill="url(#schematicGrid)"/>';
+
+  nodes.forEach((node, index) => {
+    const terminals = terminalsByNode.get(node);
+    if (terminals.length < 2) return;
+    const busY = 24 + index * 16;
+    const minX = Math.min(...terminals.map(item => item.x));
+    const maxNodeX = Math.max(...terminals.map(item => item.x));
+    svg += '<path class="net-wire" d="M' + minX + ' ' + busY + 'H' + maxNodeX + '"/>';
+    for (const terminal of terminals) {
+      svg += '<path class="net-drop" d="M' + terminal.x + ' ' + busY + 'V' + terminal.y + '"/>';
+      svg += '<circle class="net-junction" cx="' + terminal.x + '" cy="' + busY + '" r="3"/>';
+    }
+    svg += '<text class="net-label" x="' + (minX + 5) + '" y="' + (busY - 4) + '">' + esc(node === "0" ? "GND / 0" : node) + '</text>';
   });
+
+  for (const component of components) {
+    const x = Number(component.x);
+    const y = Number(component.y);
+    const selected = component.id === selectedComponentId ? " is-selected" : "";
+    const label = component.name || component.id;
+    const value = component.type === "diode"
+      ? (component.model || "Diode")
+      : engineering(component.value, meta[component.type].unit, 2);
+    svg += '<g class="symbol-group' + selected + '" data-component="' + esc(component.id) + '" transform="translate(' + x + ' ' + y + ')" tabindex="0" role="button" aria-label="Move or select ' + esc(label) + '">';
+    svg += '<line class="component-lead" x1="-58" y1="0" x2="-34" y2="0"/><line class="component-lead" x1="34" y1="0" x2="58" y2="0"/>';
+    if (component.type === "resistor") {
+      svg += '<path class="part" d="M-34 0h6l5 -12l10 24l10 -24l10 24l5 -12h6"/>';
+    } else if (component.type === "capacitor") {
+      svg += '<path class="part" d="M-7 -19v38 M7 -19v38"/>';
+    } else if (component.type === "inductor") {
+      svg += '<path class="part" d="M-34 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0"/>';
+    } else if (component.type === "diode") {
+      svg += '<path class="part" d="M-19 -15L8 0L-19 15Z M13 -18V18"/>';
+    } else if (component.type === "vsource" || component.type === "isource") {
+      svg += '<circle class="part" cx="0" cy="0" r="19"/>';
+      if (component.type === "vsource") {
+        svg += '<path class="source-mark" d="M-5 -7h10 M0 -12v10 M-5 8h10"/>';
+      } else {
+        svg += '<path class="source-mark" d="M0 10V-9 M-6 -3L0 -9L6 -3"/>';
+      }
+    }
+    svg += '<text class="symbol-name" x="0" y="-43">' + esc(label) + '</text>';
+    svg += '<text class="symbol-value" x="0" y="43">' + esc(value) + '</text>';
+    for (const pin of ["n1", "n2"]) {
+      const tx = pin === "n1" ? -58 : 58;
+      const isPending = pendingTerminal?.componentId === component.id && pendingTerminal?.pin === pin;
+      svg += '<circle class="terminal' + (isPending ? ' is-pending' : '') + '" data-terminal="true" data-component="' + esc(component.id) + '" data-pin="' + pin + '" cx="' + tx + '" cy="0" r="6"><title>' + esc(pin + ' · node ' + String(component[pin] ?? "")) + '</title></circle>';
+      svg += '<text class="pin-label" x="' + tx + '" y="17">' + pin + '</text>';
+    }
+    svg += '</g>';
+  }
   svg += '</svg>';
   $("schematic").innerHTML = svg;
-  $("schematic").setAttribute("aria-label", "Netlist schematic with " + circuit.components.length + " components and " + nodes.length + " nodes");
+  $("schematic").setAttribute("aria-label", "Interactive schematic with " + components.length + " components and " + nodes.length + " electrical nets");
 }
-
 function addComponent(type) {
   const id = newId(type);
   const component = { id, name: id, type, n1: "VIN", n2: "0", value: meta[type].default };
@@ -150,7 +196,139 @@ function addComponent(type) {
   renderComponents();
   updateStatus(id + " added. Set its node connections and value before running the solver.");
 }
+
 $("addComponent").addEventListener("click", () => addComponent($("newType").value));
+
+function schematicPoint(event) {
+  const svg = $("schematic").querySelector("svg");
+  if (!svg) return { x: 0, y: 0 };
+  const point = svg.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+  const matrix = svg.getScreenCTM();
+  return matrix ? point.matrixTransform(matrix.inverse()) : { x: 0, y: 0 };
+}
+
+function setEditorMode(mode) {
+  editorMode = mode;
+  pendingTerminal = null;
+  const buttons = { move: "moveTool", wire: "wireTool", disconnect: "disconnectTool" };
+  for (const [key, id] of Object.entries(buttons)) {
+    const active = key === mode;
+    $(id).classList.toggle("active", active);
+    $(id).setAttribute("aria-pressed", String(active));
+  }
+  $("schematic").classList.toggle("mode-wire", mode === "wire");
+  $("schematic").classList.toggle("mode-disconnect", mode === "disconnect");
+  $("schematicHint").textContent = mode === "move"
+    ? "Move mode: drag a component to reposition it. Select Wire to join two terminals, or Disconnect to split a terminal from its net."
+    : mode === "wire"
+      ? (pendingTerminal ? "Now click a second terminal to connect it to " + pendingTerminal.componentId + "." + pendingTerminal.pin + "." : "Wire mode: click one terminal, then click a second terminal. The two complete nets will be joined.")
+      : "Disconnect mode: click a terminal to separate it from its current electrical net.";
+  renderSchematic();
+}
+
+$("moveTool").addEventListener("click", () => setEditorMode("move"));
+$("wireTool").addEventListener("click", () => setEditorMode("wire"));
+$("disconnectTool").addEventListener("click", () => setEditorMode("disconnect"));
+$("autoLayout").addEventListener("click", () => {
+  circuit = layoutCircuit(circuit, { force: true });
+  renderSchematic();
+  updateStatus("Schematic components arranged automatically. Your electrical connections are unchanged.");
+});
+
+const schematicHost = $("schematic");
+schematicHost.addEventListener("pointerdown", event => {
+  if (editorMode !== "move" || event.target.closest(".terminal")) return;
+  const group = event.target.closest(".symbol-group");
+  if (!group) return;
+  const component = circuit.components.find(item => item.id === group.dataset.component);
+  if (!component) return;
+  const point = schematicPoint(event);
+  selectedComponentId = component.id;
+  dragState = {
+    componentId: component.id,
+    offsetX: Number(component.x) - point.x,
+    offsetY: Number(component.y) - point.y,
+    moved: false
+  };
+  schematicHost.setPointerCapture(event.pointerId);
+  renderSchematic();
+});
+schematicHost.addEventListener("pointermove", event => {
+  if (!dragState) return;
+  const component = circuit.components.find(item => item.id === dragState.componentId);
+  if (!component) return;
+  const point = schematicPoint(event);
+  const nextX = Math.max(90, Math.round((point.x + dragState.offsetX) / 20) * 20);
+  const nextY = Math.max(130, Math.round((point.y + dragState.offsetY) / 20) * 20);
+  if (nextX !== component.x || nextY !== component.y) {
+    component.x = nextX;
+    component.y = nextY;
+    dragState.moved = true;
+    renderSchematic();
+  }
+});
+function finishSchematicDrag() {
+  if (dragState?.moved) {
+    suppressSchematicClick = true;
+    updateStatus(dragState.componentId + " repositioned. Electrical connectivity is unchanged.");
+  }
+  dragState = null;
+}
+schematicHost.addEventListener("pointerup", finishSchematicDrag);
+schematicHost.addEventListener("pointercancel", finishSchematicDrag);
+
+schematicHost.addEventListener("click", event => {
+  if (suppressSchematicClick) {
+    suppressSchematicClick = false;
+    return;
+  }
+  const terminal = event.target.closest(".terminal");
+  if (terminal) {
+    const selected = { componentId: terminal.dataset.component, pin: terminal.dataset.pin };
+    if (editorMode === "wire") {
+      if (!pendingTerminal) {
+        pendingTerminal = selected;
+        $("schematicHint").textContent = "Now click a second terminal to connect it to " + selected.componentId + "." + selected.pin + ".";
+        renderSchematic();
+        return;
+      }
+      try {
+        const result = connectTerminals(circuit, pendingTerminal, selected);
+        circuit = result.circuit;
+        pendingTerminal = null;
+        renderComponents();
+        setEditorMode("wire");
+        updateStatus(result.changed ? "Terminals connected on net " + result.node + ". The solver now uses the merged connection." : "Those terminals are already on net " + result.node + ".");
+        toast(result.changed ? "Electrical connection created." : "Those terminals are already connected.");
+      } catch (error) {
+        pendingTerminal = null;
+        renderSchematic();
+        toast(error.message);
+      }
+    } else if (editorMode === "disconnect") {
+      try {
+        const result = disconnectTerminal(circuit, selected);
+        circuit = result.circuit;
+        renderComponents();
+        updateStatus(selected.componentId + "." + selected.pin + " separated from " + result.previousNode + " onto " + result.node + ".");
+        toast("Terminal disconnected.");
+      } catch (error) {
+        toast(error.message);
+      }
+    } else {
+      selectedComponentId = selected.componentId;
+      renderSchematic();
+    }
+    return;
+  }
+  const group = event.target.closest(".symbol-group");
+  if (group && editorMode === "move") {
+    selectedComponentId = group.dataset.component;
+    renderSchematic();
+  }
+});
 
 $("componentList").addEventListener("click", event => {
   const button = event.target.closest("[data-remove]");
@@ -465,5 +643,6 @@ try {
   }
 } catch { /* Keep the bundled example when saved data is unavailable. */ }
 renderComponents();
+setEditorMode("move");
 syncModeControls();
 updateStatus("Ready. The example circuit is loaded; verify its assumptions and run an analysis.");
