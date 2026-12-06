@@ -380,8 +380,8 @@ export function solveDC(circuit) {
     components: rows,
     transistors: rows.filter(row => row.type === "bjt").map(row => ({
       id: row.id, name: row.name, polarity: row.polarity, region: row.region,
-      IC: row.current, IB: row.baseCurrent, IE: row.emitterCurrent,
-      VCE: row.voltage, VBE: row.internalVBE, VBC: row.internalVBC,
+      IC: Math.abs(row.current), IB: Math.abs(row.baseCurrent), IE: Math.abs(row.emitterCurrent),
+      VCE: row.internalVCE, VBE: row.internalVBE, VBC: row.internalVBC,
       betaForced: row.betaForced
     })),
     totalIterations: circuit.components.some(c => c.type === "diode" || c.type === "bjt") ? "nonlinear" : 1
