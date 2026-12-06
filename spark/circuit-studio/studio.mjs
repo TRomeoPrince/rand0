@@ -1026,3 +1026,26 @@ renderComponents();
 setEditorMode("move");
 syncModeControls();
 updateStatus("Ready. The example circuit is loaded; verify its assumptions and run an analysis.");
+
+
+// Workspace navigation keeps each engineering task in its own focused view.
+for (const button of document.querySelectorAll("[data-studio-page]")) {
+  button.addEventListener("click", () => {
+    const target = button.dataset.studioPage;
+    for (const view of document.querySelectorAll("[data-studio-view]")) {
+      view.hidden = view.dataset.studioView !== target;
+    }
+    for (const item of document.querySelectorAll("[data-studio-page]")) {
+      const active = item === button;
+      item.classList.toggle("active", active);
+      if (active) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
+    }
+    const page = document.querySelector('[data-studio-view="' + target + '"]');
+    if (page) {
+      const heading = page.querySelector("h1,h2");
+      if (heading) document.title = heading.textContent.replace(/\\s+/g, " ").trim() + " · SPARK";
+    }
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+}
