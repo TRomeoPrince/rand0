@@ -76,6 +76,7 @@ spark/
 ├── assets/                 Main SPARK interface and calculation library
 ├── circuit-studio/
 │   ├── engine.mjs          MNA, device models, AC and transient calculations
+│   ├── editor.mjs          schematic layout, net connection and disconnection helpers
 │   ├── tutor.mjs           Offline RLC teaching calculations
 │   ├── studio.mjs          Schematic editor, solver UI and report export
 │   └── tests/              Solver and tutor tests
