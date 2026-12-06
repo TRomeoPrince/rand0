@@ -54,3 +54,18 @@ test("op-amp input terminals can be connected and disconnected visually",()=>{
   const isolated=disconnectTerminal(joined.circuit,{componentId:"U1",pin:"inv"});
   assert.equal(isolated.circuit.components.find(c=>c.id==="U1").inv,"OPEN1");
 });
+
+
+test("BJT base, collector and emitter terminals can be connected and isolated",()=>{
+  const circuitWithBJT={components:[
+    {id:"Q1",type:"bjt",n1:"COLLECTOR",base:"BASE",n2:"EMITTER"},
+    {id:"R1",type:"resistor",n1:"VIN",n2:"BIAS"}
+  ]};
+  const joined=connectTerminals(circuitWithBJT,{componentId:"Q1",pin:"base"},{componentId:"R1",pin:"n2"});
+  assert.equal(joined.changed,true);
+  assert.equal(joined.circuit.components.find(c=>c.id==="Q1").base,"BASE");
+  assert.equal(joined.circuit.components.find(c=>c.id==="R1").n2,"BASE");
+  const isolated=disconnectTerminal(joined.circuit,{componentId:"Q1",pin:"base"});
+  assert.equal(isolated.circuit.components.find(c=>c.id==="Q1").base,"OPEN1");
+  assert.equal(isolated.circuit.components.find(c=>c.id==="R1").n2,"BASE");
+});

@@ -16,8 +16,8 @@
   </header>
   <main>
     <section class="intro">
-      <div><div class="eyebrow">ENGINEERING WORKSPACE / 06</div><h1>Describe it.<br><em>Build it. Solve it.</em></h1><p>Turn a circuit description into an editable schematic, calculate its operating point, inspect AC behaviour and watch its response over time.</p></div>
-      <div class="intro-stamp"><span>SPICE-LITE</span><strong>R · L · C<br>DIODE · OP-AMP</strong><small>EDUCATIONAL SIMULATION</small></div>
+      <div><div class="eyebrow">ENGINEERING WORKSPACE / 06</div><h1>Describe it.<br><em>Build it. Solve it.</em></h1><p>Turn circuit descriptions into editable schematics, analyse semiconductor operating points, inspect AC behaviour and simulate responses over time.</p></div>
+      <div class="intro-stamp"><span>SPICE-LITE</span><strong>R · L · C<br>DIODE · BJT · OP-AMP</strong><small>EDUCATIONAL SIMULATION</small></div>
     </section>
 
     <section class="panel describe-panel">
@@ -29,10 +29,42 @@
       <div id="tutorResults" class="tutor-results" hidden aria-live="polite"></div>
     </section>
 
+    <section class="panel bjt-panel">
+      <div class="panel-heading"><div><span class="step">BJT</span><div><h2>Transistor bias & Q-point calculator</h2><p>Use the exact Thevenin-reduced voltage-divider method, or compare fixed and emitter-stabilised bias.</p></div></div><span class="tag">BJT ANALYSIS</span></div>
+      <div class="bjt-controls">
+        <div class="field"><label for="bjtBiasType">Bias configuration</label><select id="bjtBiasType"><option value="voltage-divider">Voltage-divider bias</option><option value="fixed-bias">Fixed base bias</option><option value="emitter-stabilized">Emitter-stabilised fixed bias</option></select></div>
+        <div class="field"><label for="bjtPolarity">Transistor type</label><select id="bjtPolarity"><option value="NPN">NPN</option><option value="PNP">PNP</option></select></div>
+        <div class="field"><label for="bjtVCC">Supply VCC (V)</label><input id="bjtVCC" value="15" inputmode="decimal"></div>
+        <div class="field"><label id="bjtR1Label" for="bjtR1">Upper divider R1 (Ω)</label><input id="bjtR1" value="39k" inputmode="decimal"></div>
+        <div class="field" id="bjtR2Field"><label for="bjtR2">Lower divider R2 (Ω)</label><input id="bjtR2" value="10k" inputmode="decimal"></div>
+        <div class="field"><label for="bjtRC">Collector resistor RC (Ω)</label><input id="bjtRC" value="2.2k" inputmode="decimal"></div>
+        <div class="field"><label for="bjtRE">Emitter resistor RE (Ω)</label><input id="bjtRE" value="1k" inputmode="decimal"></div>
+        <div class="field"><label for="bjtBeta">Forward current gain β</label><input id="bjtBeta" type="number" min="0.01" step="any" value="100"></div>
+        <div class="field"><label for="bjtVBE">Base-emitter drop VBE (V)</label><input id="bjtVBE" value="0.7" inputmode="decimal"></div>
+        <div class="field"><label for="bjtVCEsat">Saturation voltage VCE(sat) (V)</label><input id="bjtVCEsat" value="0.2" inputmode="decimal"></div>
+      </div>
+      <div class="action-row">
+        <button class="button primary" id="calculateBjtBias">Calculate exact Q-point ↗</button>
+        <button class="button secondary" id="loadBjtBiasCircuit">Load transistor circuit into editor</button>
+        <button class="button secondary" id="plotBjtCurves">Generate output characteristics</button>
+      </div>
+      <div id="bjtBiasError" class="error" role="alert" hidden></div>
+      <div id="bjtBiasResults" class="bjt-results" hidden aria-live="polite">
+        <div id="bjtBiasMetrics" class="summary-metrics"></div>
+        <div id="bjtBiasSteps" class="bjt-steps"></div>
+      </div>
+      <div id="bjtCurvePanel" class="bjt-curve-panel" hidden>
+        <h3>Output characteristics · IC against VCE</h3>
+        <canvas id="bjtCurvePlot" width="900" height="420" aria-label="BJT collector current against collector-emitter voltage for stepped base currents"></canvas>
+        <p id="bjtCurveNote">Curves use the Ebers-Moll device model and the selected transistor polarity.</p>
+      </div>
+      <p class="bjt-model-note">The worksheet uses a constant VBE and fixed-β approximation with a Thevenin equivalent. The circuit solver uses a nonlinear Ebers-Moll transistor model. The two methods are intentionally identified separately because real device curves and model parameters affect the simulated answer.</p>
+    </section>
+
     <section class="work-grid">
       <section class="panel components-panel">
         <div class="panel-heading"><div><span class="step">02</span><div><h2>Component & connection editor</h2><p>Values use SI units with engineering prefixes, e.g. 10k, 100m, 10u.</p></div></div><span class="tag">EDITABLE NETLIST</span></div>
-        <div class="component-toolbar"><label for="newType">Add component</label><select id="newType"><option value="resistor">Resistor</option><option value="capacitor">Capacitor</option><option value="inductor">Inductor</option><option value="diode">Diode</option><option value="vsource">Voltage source</option><option value="isource">Current source</option><option value="opamp">Finite-gain op-amp</option></select><button class="button secondary small" id="addComponent">+ Add</button></div>
+        <div class="component-toolbar"><label for="newType">Add component</label><select id="newType"><option value="resistor">Resistor</option><option value="capacitor">Capacitor</option><option value="inductor">Inductor</option><option value="diode">Diode</option><option value="vsource">Voltage source</option><option value="isource">Current source</option><option value="opamp">Finite-gain op-amp</option><option value="bjt">NPN / PNP BJT</option></select><button class="button secondary small" id="addComponent">+ Add</button></div>
         <div id="componentList" class="component-list"></div>
         <div class="component-footer"><button class="text-button" id="saveCircuit">Save in this browser</button><button class="text-button" id="exportCircuit">Export JSON ↓</button><button class="text-button danger" id="resetCircuit">Reset circuit</button></div>
       </section>
@@ -41,7 +73,7 @@
         <div class="panel-heading"><div><span class="step">03</span><div><h2>Schematic editor</h2><p>Move parts, join terminals and edit the same circuit the solver analyses.</p></div></div><span class="tag">INTERACTIVE</span></div>
         <div class="component-palette" id="componentPalette" aria-label="Drag components onto the schematic">
           <span>DRAG TO CANVAS</span>
-          <button type="button" draggable="true" data-component-type="resistor">R · Resistor</button><button type="button" draggable="true" data-component-type="capacitor">C · Capacitor</button><button type="button" draggable="true" data-component-type="inductor">L · Inductor</button><button type="button" draggable="true" data-component-type="diode">D · Diode</button><button type="button" draggable="true" data-component-type="vsource">V · Voltage</button><button type="button" draggable="true" data-component-type="isource">I · Current</button><button type="button" draggable="true" data-component-type="opamp">U · Op-amp</button>
+          <button type="button" draggable="true" data-component-type="resistor">R · Resistor</button><button type="button" draggable="true" data-component-type="capacitor">C · Capacitor</button><button type="button" draggable="true" data-component-type="inductor">L · Inductor</button><button type="button" draggable="true" data-component-type="diode">D · Diode</button><button type="button" draggable="true" data-component-type="vsource">V · Voltage</button><button type="button" draggable="true" data-component-type="isource">I · Current</button><button type="button" draggable="true" data-component-type="opamp">U · Op-amp</button><button type="button" draggable="true" data-component-type="bjt">Q · BJT</button>
         </div>
         <div class="schematic-toolbar" role="toolbar" aria-label="Schematic tools">
           <div class="schematic-tool-group">
@@ -85,6 +117,7 @@
         <div id="summaryMetrics" class="summary-metrics"><div><span>OUTPUT VOLTAGE</span><strong>—</strong></div><div><span>OUTPUT CURRENT</span><strong>—</strong></div><div><span>OUTPUT POWER</span><strong>—</strong></div></div>
         <div class="table-wrap"><table><thead id="resultHead"><tr><th>Item</th><th>Voltage</th><th>Current</th><th>Power</th></tr></thead><tbody id="resultRows"><tr><td colspan="4" class="empty">Run an analysis to see calculated values.</td></tr></tbody></table></div>
         <div id="nodeResults" class="node-results"></div>
+        <div id="transistorResults" class="transistor-results" hidden></div>
       </section>
       <section class="panel plot-panel">
         <div class="panel-heading"><div><span class="step">06</span><div><h2>Simulation plot</h2><p id="plotCaption">Run an analysis to generate a plot.</p></div></div><span class="tag">LIVE DATA</span></div>
@@ -93,7 +126,7 @@
       </section>
     </section>
 
-    <section class="disclaimer"><span>ⓘ</span><p><b>Engineering scope.</b> This is a browser-based educational solver using idealised components, modified nodal analysis, a Shockley diode model, small-signal AC analysis and backward-Euler transient integration. It is not a complete SPICE implementation, certified design software or a substitute for checking real hardware. Verify topology, source conventions, component models and units before relying on any result.</p></section>
+    <section class="disclaimer"><span>ⓘ</span><p><b>Engineering scope.</b> This is a browser-based educational solver using modified nodal analysis, Shockley diode and Ebers-Moll BJT models, a finite-gain op-amp approximation, small-signal AC analysis and backward-Euler transient integration. The BJT model omits Early effect, junction capacitances, high-level injection, breakdown, self-heating and manufacturer-specific parameter cards. It is not a complete SPICE implementation or certified design software. Verify topology, source conventions, device models and units before relying on any result.</p></section>
   </main>
   <footer><span>✳ SPARK / CIRCUIT STUDIO</span><span>BUILT FOR CURIOSITY · NO ACCOUNT · NO TELEMETRY</span><a href="../">Back to SPARK ↑</a></footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
