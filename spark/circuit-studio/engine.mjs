@@ -1,7 +1,8 @@
 /**
- * SPARK Circuit Studio — small, dependency-free SPICE-style teaching engine.
- * SI units throughout. Component current is positive from n1 to n2.
+ * SPARK Circuit Studio — dependency-free SPICE-style educational circuit engine.
+ * SI units throughout. Two-terminal component current is positive from n1 to n2.
  */
+import { DEFAULT_BJT, evaluateBJT, classifyBJTRegion, parseBJTDescription } from "./bjt.mjs";
 const C = (re = 0, im = 0) => ({ re, im });
 const add = (a, b) => C(a.re + b.re, a.im + b.im);
 const sub = (a, b) => C(a.re - b.re, a.im - b.im);
@@ -16,7 +17,7 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const ground = node => ["0", "gnd", "ground"].includes(String(node).trim().toLowerCase());
 const nodeName = node => ground(node) ? "0" : String(node || "").trim().toUpperCase();
 
-export const COMPONENT_TYPES = ["vsource", "isource", "resistor", "capacitor", "inductor", "diode", "opamp"];
+export const COMPONENT_TYPES = ["vsource", "isource", "resistor", "capacitor", "inductor", "diode", "opamp", "bjt"];
 export const DEFAULT_DIODE = { Is: 14.11e-9, n: 1.984, Vt: 0.02585, gmin: 1e-12 };
 
 export function parseEngineeringValue(input, expectedUnit = "") {
@@ -118,6 +119,20 @@ function makeTopology(circuit) {
     if (!component.n1 || !component.n2 || component.n1 === component.n2) throw new RangeError(component.name + " needs two different connection nodes.");
     if (!ground(component.n1)) nodes.add(component.n1);
     if (!ground(component.n2)) nodes.add(component.n2);
+    if (component.type === "bjt") {
+      component.base = nodeName(component.base);
+      component.polarity = String(component.polarity || "NPN").toUpperCase() === "PNP" ? "PNP" : "NPN";
+      component.betaF = Number(component.betaF ?? component.beta ?? DEFAULT_BJT.betaF);
+      component.betaR = Number(component.betaR ?? DEFAULT_BJT.betaR);
+      component.Is = Number(component.Is ?? DEFAULT_BJT.Is);
+      component.Vt = Number(component.Vt ?? DEFAULT_BJT.Vt);
+      component.gmin = Number(component.gmin ?? DEFAULT_BJT.gmin);
+      if (!component.base || !(component.betaF > 0 && component.betaR > 0 && component.Is > 0 && component.Vt > 0 && component.gmin >= 0) ||
+          ![component.betaF, component.betaR, component.Is, component.Vt, component.gmin].every(Number.isFinite)) {
+        throw new RangeError((component.name || component.id) + " needs a base node and valid BJT model parameters.");
+      }
+      if (!ground(component.base)) nodes.add(component.base);
+    }
     if (component.type === "opamp") {
       component.nonInv = nodeName(component.nonInv);
       component.inv = nodeName(component.inv);
@@ -169,6 +184,21 @@ function buildSystem(circuit, topology, mode, options = {}) {
     if (ni >= 0) { matrix[ni][k] = sub(matrix[ni][k], C(1)); matrix[k][ni] = sub(matrix[k][ni], C(1)); }
     matrix[k][k] = sub(matrix[k][k], impedance);
     rhs[k] = add(rhs[k], voltage);
+  };
+  const stampMultiTerminal = (terminalNodes, currents, jacobian, operatingPoint) => {
+    const indices = terminalNodes.map(node => ground(node) ? -1 : nodeIndex.get(node));
+    for (let row = 0; row < terminalNodes.length; row++) {
+      const rowIndex = indices[row];
+      if (rowIndex < 0) continue;
+      let equivalent = Number(currents[row] || 0);
+      for (let column = 0; column < terminalNodes.length; column++) {
+        const conductance = Number(jacobian[row][column] || 0);
+        const columnIndex = indices[column];
+        equivalent -= conductance * Number(operatingPoint[column] || 0);
+        if (columnIndex >= 0) matrix[rowIndex][columnIndex] = add(matrix[rowIndex][columnIndex], C(conductance));
+      }
+      rhs[rowIndex] = sub(rhs[rowIndex], C(equivalent));
+    }
   };
 
   // SPICE-style gmin shunts keep intentionally floating capacitor nodes numerically defined.
@@ -223,6 +253,14 @@ function buildSystem(circuit, topology, mode, options = {}) {
         stampY(component.n1, component.n2, C(conductance));
         stampI(component.n1, component.n2, C(equivalent));
       }
+    } else if (type === "bjt") {
+      const bias = options.bjtBias?.[component.id];
+      const vc = mode === "ac" ? Number(bias?.collector || 0) : nodeValue(options.guess, component.n1).re;
+      const vb = mode === "ac" ? Number(bias?.base || 0) : nodeValue(options.guess, component.base).re;
+      const ve = mode === "ac" ? Number(bias?.emitter || 0) : nodeValue(options.guess, component.n2).re;
+      const model = evaluateBJT(component, { collector: vc, base: vb, emitter: ve });
+      const currents = mode === "ac" ? [0, 0, 0] : model.currents;
+      stampMultiTerminal([component.n1, component.base, component.n2], currents, model.jacobian, [vc, vb, ve]);
     }
   }
   return { matrix, rhs };
@@ -245,8 +283,8 @@ function solveLinearMode(circuit, topology, mode, options = {}) {
 function solveNonlinear(circuit, topology, mode, options = {}) {
   const guess = { ...(options.previousNodes || {}) };
   let solved = null;
-  const nonlinear = circuit.components.some(c => c.type === "diode");
-  const limit = nonlinear ? 100 : 1;
+  const nonlinear = circuit.components.some(c => c.type === "diode" || c.type === "bjt");
+  const limit = nonlinear ? 160 : 1;
   for (let iteration = 0; iteration < limit; iteration++) {
     const system = buildSystem(circuit, topology, mode, { ...options, guess });
     const vector = solveLinear(system.matrix, system.rhs);
@@ -285,12 +323,41 @@ function componentMeasurements(circuit, solved, mode = "dc", options = {}) {
     else if (component.type === "diode") {
       if (mode === "ac") current = mul(C(diodeSlope(component, options.diodeBias?.[component.id] || 0)), voltage);
       else current = C(diodeCurrent(component, voltage.re));
+    } else if (component.type === "bjt") {
+      const baseNode = ground(component.base) ? C() : (solved.nodes[component.base] || C());
+      const bias = options.bjtBias?.[component.id];
+      const model = evaluateBJT(component, mode === "ac"
+        ? { collector: bias?.collector || 0, base: bias?.base || 0, emitter: bias?.emitter || 0 }
+        : { collector: vp.re, base: baseNode.re, emitter: vn.re });
+      let baseCurrent, emitterCurrent;
+      if (mode === "ac") {
+        const terminalVoltages = [vp, baseNode, vn];
+        const smallSignal = model.jacobian.map(row => row.reduce((sum, conductance, index) => add(sum, mul(C(conductance), terminalVoltages[index])), C()));
+        current = smallSignal[0];
+        baseCurrent = smallSignal[1];
+        emitterCurrent = smallSignal[2];
+      } else {
+        current = C(model.currents[0]);
+        baseCurrent = C(model.currents[1]);
+        emitterCurrent = C(model.currents[2]);
+      }
+      const betaSign = component.polarity === "PNP" ? -1 : 1;
+      component._lastBjt = null;
+      var bjtDetails = {
+        baseCurrent, emitterCurrent,
+        baseEmitterVoltage: model.vBE * betaSign,
+        baseCollectorVoltage: model.vBC * betaSign,
+        internalVBE: model.vBE, internalVBC: model.vBC,
+        region: model.region, betaForced: model.betaForced,
+        polarity: model.polarity
+      };
     }
     const power = mode === "ac" ? 0.5 * (voltage.re * current.re + voltage.im * current.im) : voltage.re * current.re;
     return {
       id: component.id, name: component.name || component.id, type: component.type,
       voltage, current, power,
-      voltageMagnitude: mag(voltage), currentMagnitude: mag(current)
+      voltageMagnitude: mag(voltage), currentMagnitude: mag(current),
+      ...(component.type === "bjt" ? bjtDetails : {})
     };
   });
 }
@@ -299,11 +366,26 @@ export function solveDC(circuit) {
   const topology = makeTopology(circuit);
   const solved = solveNonlinear(circuit, topology, "dc", { time: 0 });
   const measurements = componentMeasurements(circuit, solved, "dc");
+  const rows = measurements.map(row => ({
+    ...row,
+    voltage: row.voltage.re,
+    current: row.current.re,
+    ...(row.type === "bjt" ? {
+      baseCurrent: row.baseCurrent.re,
+      emitterCurrent: row.emitterCurrent.re
+    } : {})
+  }));
   return {
     mode: "dc",
     nodes: Object.fromEntries(Object.entries(solved.nodes).map(([key, value]) => [key, value.re])),
-    components: measurements.map(row => ({ ...row, voltage: row.voltage.re, current: row.current.re })),
-    totalIterations: circuit.components.some(c => c.type === "diode") ? "nonlinear" : 1
+    components: rows,
+    transistors: rows.filter(row => row.type === "bjt").map(row => ({
+      id: row.id, name: row.name, polarity: row.polarity, region: row.region,
+      IC: row.current, IB: row.baseCurrent, IE: row.emitterCurrent,
+      VCE: row.voltage, VBE: row.internalVBE, VBC: row.internalVBC,
+      betaForced: row.betaForced
+    })),
+    totalIterations: circuit.components.some(c => c.type === "diode" || c.type === "bjt") ? "nonlinear" : 1
   };
 }
 
@@ -317,9 +399,17 @@ export function solveAC(circuit, frequencies = [50, 100, 200, 500, 1000, 2000, 5
     const vn = ground(component.n2) ? 0 : (dcSolved.nodes[component.n2]?.re || 0);
     diodeBias[component.id] = vp - vn;
   }
+  const bjtBias = {};
+  for (const component of circuit.components.filter(c => c.type === "bjt")) {
+    bjtBias[component.id] = {
+      collector: ground(component.n1) ? 0 : (dcSolved.nodes[component.n1]?.re || 0),
+      base: ground(component.base) ? 0 : (dcSolved.nodes[component.base]?.re || 0),
+      emitter: ground(component.n2) ? 0 : (dcSolved.nodes[component.n2]?.re || 0)
+    };
+  }
   return frequencies.map(frequency => {
-    const solved = solveLinearMode(circuit, topology, "ac", { frequency: Number(frequency), diodeBias });
-    const rows = componentMeasurements(circuit, solved, "ac", { frequency: Number(frequency), diodeBias });
+    const solved = solveLinearMode(circuit, topology, "ac", { frequency: Number(frequency), diodeBias, bjtBias });
+    const rows = componentMeasurements(circuit, solved, "ac", { frequency: Number(frequency), diodeBias, bjtBias });
     return {
       frequency: Number(frequency),
       nodes: Object.fromEntries(Object.entries(solved.nodes).map(([key, value]) => [key, { magnitude: mag(value), phase: Math.atan2(value.im, value.re) * 180 / Math.PI }])),
@@ -383,6 +473,8 @@ function parsePrefixed(match, unit) {
 
 export function parseCircuitDescription(description) {
   if (typeof description !== "string" || !description.trim()) throw new RangeError("Describe the circuit first.");
+  const bjtDraft = parseBJTDescription(description);
+  if (bjtDraft) return bjtDraft;
   const source = description.replace(/kilo\s*ohms?/gi, "kΩ").replace(/mega\s*ohms?/gi, "MΩ")
     .replace(/milli\s*henries?/gi, "mH").replace(/micro\s*henries?/gi, "uH")
     .replace(/micro\s*farads?/gi, "uF").replace(/nano\s*farads?/gi, "nF")
