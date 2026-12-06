@@ -79,8 +79,8 @@ export function arePeers(a,b) {
 }
 
 const host = (id,name,x,y,ip,mask="255.255.255.0",gateway="") =>
-  ({id,type:"host",name,x,y,ip,mask,gateway});
-const sw = (id,name,x,y) => ({id,type:"switch",name,x,y});
+  ({id,type:"host",name,x,y,ip,mask,gateway,vlan:1});
+const sw = (id,name,x,y) => ({id,type:"switch",name,x,y,vlan:1});
 const defaultDhcpPool = ip => {
   const parts = String(ip || "").split(".");
   if (parts.length !== 4) return {enabled:false,start:"",end:""};
@@ -88,8 +88,8 @@ const defaultDhcpPool = ip => {
   return {enabled:true,start:base+".100",end:base+".150"};
 };
 const router = (id,name,x,y,left,right) => ({id,type:"router",name,x,y,
-  ifaces:[{ip:left,mask:"255.255.255.0",dhcp:defaultDhcpPool(left)},
-          {ip:right,mask:"255.255.255.0",dhcp:defaultDhcpPool(right)}]});
+  ifaces:[{ip:left,mask:"255.255.255.0",vlan:1,dhcp:defaultDhcpPool(left)},
+          {ip:right,mask:"255.255.255.0",vlan:1,dhcp:defaultDhcpPool(right)}]});
 
 export function createPreset(preset="lan") {
   const key = Object.hasOwn(LAB_NAMES,preset) ? preset : "lan";
@@ -138,22 +138,23 @@ export function findPath(lab,source,target,allowRouter=true) {
   return null;
 }
 
+function sameVlan(a,b){return Number(a?.vlan??1)===Number(b?.vlan??1);}
 function interfacePair(a,b) {
   if (a.type === "router" && b.type === "router") {
     for (const left of a.ifaces || []) for (const right of b.ifaces || []) {
-      if (arePeers(left,right)) return {a:left,b:right};
+      if (arePeers(left,right) && sameVlan(left,right)) return {a:left,b:right};
     }
     return null;
   }
   if (a.type === "router") {
-    const iface=(a.ifaces||[]).find(candidate=>arePeers(candidate,b));
+    const iface=(a.ifaces||[]).find(candidate=>arePeers(candidate,b)&&sameVlan(candidate,b));
     return iface?{a:iface,b}:null;
   }
   if (b.type === "router") {
-    const iface=(b.ifaces||[]).find(candidate=>arePeers(a,candidate));
+    const iface=(b.ifaces||[]).find(candidate=>arePeers(a,candidate)&&sameVlan(a,candidate));
     return iface?{a,b:iface}:null;
   }
-  return arePeers(a,b)?{a,b}:null;
+  return arePeers(a,b)&&sameVlan(a,b)?{a,b}:null;
 }
 
 export function simulatePing(lab,sourceId,targetId) {
@@ -186,13 +187,21 @@ export function simulatePing(lab,sourceId,targetId) {
   const routers=path.map(id=>lookup.get(id)).filter(node=>node?.type==="router");
   let routePairs=[];
   if (isSameNetwork) {
-    add("Local subnet recognised",dst.ip+" is local to "+srcNet.cidr+". No gateway is needed.");
+    if(!sameVlan(src,dst)) return fail("The computers are in different VLANs. They need a router or a matching access VLAN to communicate.",[src.id]);
+    if(path.some(id=>lookup.get(id)?.type==="switch"&&!sameVlan(lookup.get(id),src)))
+      return fail("A switch on this path uses a different access VLAN. Check the switch VLAN ID.",[src.id]);
+    add("Local subnet recognised",dst.ip+" is local to "+srcNet.cidr+" on VLAN "+Number(src.vlan??1)+". No gateway is needed.");
   } else {
     if (!routers.length) return fail("The destination is on another subnet, but no router is on the path.",[src.id]);
     const segments=[src,...routers,dst];
     for(let i=0;i<segments.length-1;i++){
       const pair=interfacePair(segments[i],segments[i+1]);
-      if(!pair) return fail("No matching connected interface exists between "+segments[i].name+" and "+segments[i+1].name+". Check router interface addresses and masks.",[src.id]);
+      if(!pair) return fail("No matching connected interface or VLAN exists between "+segments[i].name+" and "+segments[i+1].name+". Check router interface addresses, masks and VLAN IDs.",[src.id]);
+      const startIndex=path.indexOf(segments[i].id);
+      const endIndex=path.indexOf(segments[i+1].id,startIndex+1);
+      const segmentPath=path.slice(startIndex,endIndex+1);
+      if(segmentPath.some(id=>lookup.get(id)?.type==="switch"&&!sameVlan(lookup.get(id),pair.a)))
+        return fail("A switch on the route uses a different access VLAN. Check the VLAN IDs along this network segment.",[src.id]);
       routePairs.push(pair);
     }
     const firstGateway=routePairs[0].b.ip;
@@ -227,13 +236,17 @@ export function simulatePing(lab,sourceId,targetId) {
 }
 
 export function simulateDHCP(lab,hostId) {
+  const lookupDevice=(source,id)=>(source?.devices||[]).find(device=>device.id===id);
   const host=(lab?.devices||[]).find(d=>d.id===hostId && d.type==="host");
   const steps=[];
   const fail=reason=>({ok:false,protocol:"DHCP",summary:"No DHCP lease",reason,steps:[...steps,{title:"DHCP stopped",detail:reason,kind:"fail"}]});
   if(!host) return fail("Select a computer before requesting a lease.");
   const servers=(lab.devices||[]).filter(d=>d.type==="router").flatMap(router=>
-    (router.ifaces||[]).filter(iface=>arePeers(host,iface)).map(iface=>({router,iface})))
-    .filter(({router})=>findPath(lab,host.id,router.id,true));
+    (router.ifaces||[]).filter(iface=>arePeers(host,iface)&&sameVlan(host,iface)).map(iface=>({router,iface})))
+    .filter(({router})=>{
+      const path=findPath(lab,host.id,router.id,true);
+      return path && path.every(id=>lookupDevice(lab,id)?.type!=="switch"||sameVlan(lookupDevice(lab,id),host));
+    });
   if(!servers.length) return fail("No router DHCP server is reachable on this computer's local subnet.");
   if(servers.length>1) return fail("More than one DHCP server is reachable. This teaching model needs one server per LAN.");
   const {router,iface}=servers[0];
@@ -255,7 +268,7 @@ export function simulateDHCP(lab,hostId) {
     if(!used.has(ip)){address=ip;break;}
   }
   if(!address) return fail("No free addresses remain in the configured DHCP pool.");
-  steps.push({title:"DHCP Discover",detail:host.name+" broadcasts a request for network configuration."});
+  steps.push({title:"DHCP Discover",detail:host.name+" broadcasts a request for network configuration on VLAN "+Number(host.vlan??1)+"."});
   steps.push({title:"DHCP Offer",detail:router.name+" offers "+address+" with mask "+iface.mask+" and gateway "+iface.ip+"."});
   steps.push({title:"DHCP Request",detail:host.name+" requests the offered address."});
   steps.push({title:"DHCP Acknowledgement",detail:router.name+" confirms the lease. The simulated lease duration is 24 hours.",kind:"success"});
@@ -280,12 +293,16 @@ export function validateLab(data) {
     const x=Number(raw.x),y=Number(raw.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("Invalid device coordinates.");
     const d={id,type:raw.type,name:textField(raw.name)||raw.type,x:Math.max(60,Math.min(940,x)),y:Math.max(65,Math.min(490,y))};
-    if (raw.type==="host") Object.assign(d,{ip:textField(raw.ip,20),mask:textField(raw.mask,20),gateway:textField(raw.gateway,20),dhcp:Boolean(raw.dhcp)});
+    if (raw.type==="host") Object.assign(d,{ip:textField(raw.ip,20),mask:textField(raw.mask,20),gateway:textField(raw.gateway,20),dhcp:Boolean(raw.dhcp),vlan:Number(raw.vlan??1)});
+    if (raw.type==="switch") d.vlan=Number(raw.vlan??1);
+    if (["host","switch"].includes(raw.type) && (!Number.isInteger(d.vlan)||d.vlan<1||d.vlan>4094)) throw new Error("VLAN IDs must be integers from 1 to 4094.");
     if (raw.type==="router") {
       if (!Array.isArray(raw.ifaces) || raw.ifaces.length<2 || raw.ifaces.length>8) throw new Error("A router needs between two and eight interfaces.");
       d.ifaces=raw.ifaces.map(v=>{
         const ip=textField(v?.ip,20);
-        return {ip,mask:textField(v?.mask,20),dhcp:{
+        const vlan=Number(v?.vlan??1);
+        if(!Number.isInteger(vlan)||vlan<1||vlan>4094) throw new Error("Router VLAN IDs must be integers from 1 to 4094.");
+        return {ip,mask:textField(v?.mask,20),vlan,dhcp:{
           enabled:v?.dhcp?.enabled!==false,
           start:textField(v?.dhcp?.start,20)||defaultDhcpPool(ip).start,
           end:textField(v?.dhcp?.end,20)||defaultDhcpPool(ip).end

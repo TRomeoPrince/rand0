@@ -204,3 +204,44 @@ test("import validation preserves multi-interface routers and DHCP pools",()=>{
   assert.equal(copy.devices.find(device=>device.type==="router").ifaces[2].dhcp.start,"172.16.0.100");
   assert.throws(()=>validateLab({...lab,devices:lab.devices.map(d=>d.type==="router"?{...d,ifaces:Array(9).fill(d.ifaces[0])}:d)}),/two and eight/i);
 });
+
+test("access VLANs isolate hosts even when IPv4 addresses share a subnet",()=>{
+  const lab=createPreset("lan");
+  lab.devices.find(d=>d.id==="pc-b").vlan=20;
+  const blocked=simulatePing(lab,"pc-a","pc-b");
+  assert.equal(blocked.ok,false);
+  assert.match(blocked.reason,/different VLANs/i);
+  lab.devices.find(d=>d.id==="pc-b").vlan=1;
+  lab.devices.find(d=>d.type==="switch").vlan=20;
+  const switchBlocked=simulatePing(lab,"pc-a","pc-b");
+  assert.equal(switchBlocked.ok,false);
+  assert.match(switchBlocked.reason,/switch/i);
+});
+
+test("router interfaces route between VLANs only when each segment matches",()=>{
+  const lab=createPreset("routed");
+  const router=lab.devices.find(d=>d.type==="router");
+  const hosts=lab.devices.filter(d=>d.type==="host");
+  const switches=lab.devices.filter(d=>d.type==="switch");
+  hosts[0].vlan=10;router.ifaces[0].vlan=10;switches[0].vlan=10;
+  hosts[1].vlan=20;router.ifaces[1].vlan=20;switches[1].vlan=20;
+  const result=simulatePing(lab,hosts[0].id,hosts[1].id);
+  assert.equal(result.ok,true,result.reason);
+});
+
+test("DHCP server discovery respects VLAN membership",()=>{
+  const lab=createPreset("routed");
+  const host=lab.devices.find(d=>d.type==="host");
+  host.vlan=20;
+  const result=simulateDHCP(lab,host.id);
+  assert.equal(result.ok,false);
+  assert.match(result.reason,/No router DHCP server/i);
+});
+
+test("VLAN IDs are validated and preserved on imported devices",()=>{
+  const lab=createPreset("lan");
+  lab.devices.find(d=>d.id==="pc-a").vlan=77;
+  const copy=validateLab(lab);
+  assert.equal(copy.devices.find(d=>d.id==="pc-a").vlan,77);
+  assert.throws(()=>validateLab({...lab,devices:lab.devices.map(d=>d.id==="pc-a"?{...d,vlan:4095}:d)}),/VLAN IDs/i);
+});

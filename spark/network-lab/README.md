@@ -5,7 +5,8 @@ HOP is SPARK's interactive networking module. Open **Network Lab** from the SPAR
 ## What it can simulate
 
 - Add and connect computers, switches and routers; drag devices to arrange a topology.
-- Configure IPv4 addresses, masks, gateways and router interfaces.
+- Configure IPv4 addresses, masks, gateways, access VLAN IDs and router interfaces.
+- Separate access VLANs and route between VLANs through appropriately addressed router interfaces.
 - Configure simple DHCP pools on router interfaces and request a lease from a host. HOP traces the four DHCP DORA stages and avoids addresses already assigned to visible hosts and router interfaces.
 - Run a simulated ping with ARP request/reply steps, switch forwarding and multi-router forwarding over directly connected subnets.
 - Save the topology locally and import/export a validated JSON backup.
