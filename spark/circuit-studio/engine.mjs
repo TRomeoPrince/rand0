@@ -32,7 +32,7 @@ export function parseEngineeringValue(input, expectedUnit = "") {
     const aliases = { ohm: ["ohm", "ohms"], h: ["h", "henry", "henries"], f: ["f", "farad", "farads"], v: ["v", "volt", "volts"], hz: ["hz"], a: ["a", "amp", "amps", "ampere", "amperes"] };
     if (!(aliases[expectedUnit.toLowerCase()] || []).includes(unit)) throw new RangeError("Expected a value in " + expectedUnit + ".");
   }
-  return value * (factors[prefix] ?? 1);
+  return value * (prefix === "M" ? 1e6 : (factors[prefix.toLowerCase()] ?? 1));
 }
 
 export function createExampleCircuit() {
@@ -335,8 +335,8 @@ export function simulateTransient(circuit, options = {}) {
     output.push({
       time,
       nodes: Object.fromEntries(Object.entries(solved.nodes).map(([key, value]) => [key, value.re])),
-      outputVoltage: row?.voltage ?? 0,
-      outputCurrent: row?.current ?? 0,
+      outputVoltage: row?.voltage?.re ?? 0,
+      outputCurrent: row?.current?.re ?? 0,
       components: measurements.map(item => ({ id: item.id, voltage: item.voltage.re, current: item.current.re, power: item.power }))
     });
     previousVoltage = {};

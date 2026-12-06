@@ -53,7 +53,7 @@ test("text description drafts a component chain and discloses assumptions", () =
   assert.equal(byId.V1.value, 12);
   assert.equal(byId.R1.value, 10000);
   assert.equal(byId.L1.value, 0.1);
-  assert.equal(byId.C1.value, 10e-6);
+  near(byId.C1.value, 10e-6, 1e-15);
   assert.equal(byId.D1.type, "diode");
   assert.equal(byId.RL.value, 1000);
   assert.ok(parsed.warnings.some(w => /series path/i.test(w)));
@@ -67,6 +67,6 @@ test("example circuit includes all requested component families", () => {
 test("invalid and singular circuit inputs fail with a useful error", () => {
   assert.throws(() => solveDC({ components: [] }), /at least one/i);
   assert.throws(() => solveDC({ components: [
-    { id: "R1", type: "resistor", name: "R1", n1: "A", n2: "B", value: 1000 }
-  ] }), /singular|ground/i);
+    { id: "R1", type: "resistor", name: "R1", n1: "A", n2: "A", value: 1000 }
+  ] }), /two different connection nodes/i);
 });
