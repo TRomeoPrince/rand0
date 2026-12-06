@@ -7,7 +7,7 @@ test("series RLC tutor calculates resonance and impedance with explicit working"
   assert.equal(result.topology,"series");
   assert.equal(result.values.R,10000);
   assert.equal(result.values.L,0.1);
-  assert.equal(result.values.C,10e-6);
+  assert.ok(Math.abs(result.values.C-10e-6)<1e-15);
   assert.ok(result.results.f0>150 && result.results.f0<160);
   assert.ok(result.results.impedance>10000);
   assert.equal(result.steps.length,8);
