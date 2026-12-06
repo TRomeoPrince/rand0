@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {parseIPv4,ipToInt,intToIp,maskToPrefix,prefixToMask,subnet,arePeers,createPreset,findPath,simulatePing,validateLab,cloneLab} from "../src/model.mjs";
+import {parseIPv4,ipToInt,intToIp,maskToPrefix,prefixToMask,subnet,arePeers,createPreset,findPath,simulatePing,simulateDHCP,validateLab,cloneLab} from "../src/model.mjs";
 
 test("parses valid IPv4 and rejects malformed addresses",()=>{
   assert.deepEqual(parseIPv4("192.168.1.10"),[192,168,1,10]);
@@ -143,4 +143,64 @@ test("ordinary /24 network or broadcast addresses cannot be host IPs",()=>{
   assert.match(simulatePing(l,l.from,l.to).reason,/broadcast address/);
   l.devices[0].ip="192.168.10.255";
   assert.match(simulatePing(l,l.from,l.to).reason,/broadcast address/);
+});
+
+
+test("local and routed ping traces include ARP resolution",()=>{
+  const local=simulatePing(createPreset("lan"),"pc-a","pc-b");
+  assert.ok(local.steps.some(step=>step.title==="ARP request"));
+  assert.ok(local.steps.some(step=>step.title==="ARP reply"));
+  const routed=simulatePing(createPreset("routed"),"pc-a","pc-b");
+  assert.equal(routed.ok,true);
+  assert.ok(routed.steps.filter(step=>step.title==="ARP request").length>=2);
+});
+
+test("router supports more than two interfaces and multi-router forwarding",()=>{
+  const lab={
+    preset:"custom",name:"Three networks",
+    devices:[
+      {id:"a",type:"host",name:"A",x:100,y:200,ip:"192.168.10.10",mask:"/24",gateway:"192.168.10.1"},
+      {id:"s1",type:"switch",name:"LAN A",x:250,y:200},
+      {id:"r1",type:"router",name:"R1",x:400,y:200,ifaces:[
+        {ip:"192.168.10.1",mask:"/24"},{ip:"172.16.0.1",mask:"/24"},{ip:"172.17.0.1",mask:"/24"}]},
+      {id:"s2",type:"switch",name:"Transit",x:550,y:200},
+      {id:"r2",type:"router",name:"R2",x:700,y:200,ifaces:[
+        {ip:"172.16.0.2",mask:"/24"},{ip:"10.0.20.1",mask:"/24"}]},
+      {id:"s3",type:"switch",name:"LAN B",x:850,y:200},
+      {id:"b",type:"host",name:"B",x:980,y:200,ip:"10.0.20.20",mask:"/24",gateway:"10.0.20.1"}
+    ],
+    links:[{a:"a",b:"s1"},{a:"s1",b:"r1"},{a:"r1",b:"s2"},{a:"s2",b:"r2"},{a:"r2",b:"s3"},{a:"s3",b:"b"}],
+    from:"a",to:"b"
+  };
+  const result=simulatePing(lab,"a","b");
+  assert.equal(result.ok,true,result.reason);
+  assert.equal(result.path.filter(id=>id[0]==="r").length,2);
+});
+
+test("DHCP assigns a free address from the directly connected router pool",()=>{
+  const lab=createPreset("routed");
+  const result=simulateDHCP(lab,"pc-a");
+  assert.equal(result.ok,true,result.reason);
+  assert.equal(result.address,"192.168.10.100");
+  assert.equal(result.gateway,"192.168.10.1");
+  assert.equal(result.steps.length,4);
+  assert.ok(result.steps.some(step=>step.title==="DHCP Acknowledgement"));
+});
+
+test("DHCP rejects a pool outside the interface subnet",()=>{
+  const lab=createPreset("routed");
+  lab.devices.find(device=>device.type==="router").ifaces[0].dhcp={enabled:true,start:"10.0.20.100",end:"10.0.20.120"};
+  const result=simulateDHCP(lab,"pc-a");
+  assert.equal(result.ok,false);
+  assert.match(result.reason,/inside the interface subnet/i);
+});
+
+test("import validation preserves multi-interface routers and DHCP pools",()=>{
+  const lab=createPreset("routed");
+  const router=lab.devices.find(device=>device.type==="router");
+  router.ifaces.push({ip:"172.16.0.1",mask:"/24",dhcp:{enabled:true,start:"172.16.0.100",end:"172.16.0.150"}});
+  const copy=validateLab(lab);
+  assert.equal(copy.devices.find(device=>device.type==="router").ifaces.length,3);
+  assert.equal(copy.devices.find(device=>device.type==="router").ifaces[2].dhcp.start,"172.16.0.100");
+  assert.throws(()=>validateLab({...lab,devices:lab.devices.map(d=>d.type==="router"?{...d,ifaces:Array(9).fill(d.ifaces[0])}:d)}),/two and eight/i);
 });

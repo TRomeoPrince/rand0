@@ -24,3 +24,6 @@
 .spark-return{display:inline-flex;align-items:center;justify-content:center;padding:8px 11px;border:1px solid #dce5d8;border-radius:7px;color:#527e63;text-decoration:none;font-size:10px;font-weight:800;letter-spacing:.08em;white-space:nowrap;transition:background .18s,border-color .18s}
 .spark-return:hover{background:#edf4e9;border-color:#cbdcc8;color:#315d43}
 @media(max-width:750px){.spark-return{padding:7px 8px;font-size:9px}.topbar-actions{gap:8px}}
+
+.dhcp-request{margin:10px 0 4px;width:100%;text-align:center}
+.iface-heading{margin-top:12px}

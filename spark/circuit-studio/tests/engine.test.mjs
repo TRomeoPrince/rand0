@@ -86,3 +86,23 @@ test("a DC-only source does not become an AC excitation", () => {
   const [point] = solveAC(circuit, [1000]);
   near(point.nodes.VIN.magnitude, 0, 1e-8);
 });
+
+
+test("finite-gain op-amp voltage follower tracks its non-inverting input", () => {
+  const circuit = { components: [
+    { id: "V1", type: "vsource", name: "V1", n1: "VIN", n2: "0", value: 5, waveform: "dc", dc: 5 },
+    { id: "U1", type: "opamp", name: "U1", n1: "OUT", n2: "0", nonInv: "VIN", inv: "OUT", gain: 100000 },
+    { id: "RL", type: "resistor", name: "RL", n1: "OUT", n2: "0", value: 10000 }
+  ] };
+  const result = solveDC(circuit);
+  near(result.nodes.OUT, 5, 0.001);
+  const amp = result.components.find(row => row.id === "U1");
+  assert.ok(Number.isFinite(amp.current));
+  assert.ok(amp.voltage > 4.99);
+});
+
+test("op-amp rejects missing input nodes or invalid gain", () => {
+  assert.throws(() => solveDC({ components: [
+    { id: "U1", type: "opamp", n1: "OUT", n2: "0", nonInv: "IN", inv: "0", gain: 0 }
+  ] }), /open-loop gain/i);
+});
