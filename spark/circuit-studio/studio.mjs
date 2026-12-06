@@ -123,83 +123,83 @@ function updateOutputOptions() {
 function renderSchematic() {
   const components = circuit.components;
   const terminalsByNode = new Map();
+  const pinPosition = (component,pin) => {
+    if(component.type==="opamp"){
+      if(pin==="nonInv")return {x:Number(component.x)-58,y:Number(component.y)-15};
+      if(pin==="inv")return {x:Number(component.x)-58,y:Number(component.y)+15};
+      if(pin==="n1")return {x:Number(component.x)+58,y:Number(component.y)};
+      if(pin==="n2")return {x:Number(component.x),y:Number(component.y)+42};
+    }
+    return {x:Number(component.x)+(pin==="n1"?-58:58),y:Number(component.y)};
+  };
   for (const component of components) {
-    for (const pin of ["n1", "n2"]) {
-      const node = String(component[pin] ?? "");
-      if (!terminalsByNode.has(node)) terminalsByNode.set(node, []);
-      terminalsByNode.get(node).push({
-        componentId: component.id,
-        pin,
-        x: Number(component.x) + (pin === "n1" ? -58 : 58),
-        y: Number(component.y)
-      });
+    const pins=component.type==="opamp"?["n1","n2","nonInv","inv"]:["n1","n2"];
+    for (const pin of pins) {
+      const node=String(component[pin]??"");
+      if(!terminalsByNode.has(node))terminalsByNode.set(node,[]);
+      terminalsByNode.get(node).push({componentId:component.id,pin,...pinPosition(component,pin)});
     }
   }
-  const nodes = [...terminalsByNode.keys()].sort((a, b) => a.localeCompare(b));
-  const maxX = Math.max(760, ...components.map(component => Number(component.x) + 100));
-  const maxY = Math.max(430, ...components.map(component => Number(component.y) + 95));
-  const width = maxX + 70;
-  const height = maxY + 40;
-  let svg = '<svg class="schematic-svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Editable circuit schematic">';
-  svg += '<defs><pattern id="schematicGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#dce5db"/></pattern></defs>';
-  svg += '<rect width="100%" height="100%" fill="url(#schematicGrid)"/>';
-
-  nodes.forEach((node, index) => {
-    const terminals = terminalsByNode.get(node);
-    if (terminals.length < 2) return;
-    const busY = 24 + index * 16;
-    const minX = Math.min(...terminals.map(item => item.x));
-    const maxNodeX = Math.max(...terminals.map(item => item.x));
-    svg += '<path class="net-wire" d="M' + minX + ' ' + busY + 'H' + maxNodeX + '"/>';
-    for (const terminal of terminals) {
-      svg += '<path class="net-drop" d="M' + terminal.x + ' ' + busY + 'V' + terminal.y + '"/>';
-      svg += '<circle class="net-junction" cx="' + terminal.x + '" cy="' + busY + '" r="3"/>';
+  const nodes=[...terminalsByNode.keys()].sort((a,b)=>a.localeCompare(b));
+  const maxX=Math.max(760,...components.map(component=>Number(component.x)+110));
+  const maxY=Math.max(430,...components.map(component=>Number(component.y)+(component.type==="opamp"?150:95)));
+  const width=maxX+70,height=maxY+40;
+  let svg='<svg class="schematic-svg" viewBox="0 0 '+width+' '+height+'" role="application" aria-label="Editable circuit schematic">';
+  svg+='<defs><pattern id="schematicGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#dce5db"/></pattern></defs>';
+  svg+='<rect width="100%" height="100%" fill="url(#schematicGrid)"/>';
+  nodes.forEach((node,index)=>{
+    const terminals=terminalsByNode.get(node);
+    if(terminals.length<2)return;
+    const busY=24+index*16;
+    const minX=Math.min(...terminals.map(item=>item.x));
+    const maxNodeX=Math.max(...terminals.map(item=>item.x));
+    svg+='<path class="net-wire" d="M'+minX+' '+busY+'H'+maxNodeX+'"/>';
+    for(const terminal of terminals){
+      svg+='<path class="net-drop" d="M'+terminal.x+' '+busY+'V'+terminal.y+'"/>';
+      svg+='<circle class="net-junction" cx="'+terminal.x+'" cy="'+busY+'" r="3"/>';
     }
-    svg += '<text class="net-label" x="' + (minX + 5) + '" y="' + (busY - 4) + '">' + esc(node === "0" ? "GND / 0" : node) + '</text>';
+    svg+='<text class="net-label" x="'+(minX+5)+'" y="'+(busY-4)+'">'+esc(node==="0"?"GND / 0":node)+'</text>';
   });
-
-  for (const component of components) {
-    const x = Number(component.x);
-    const y = Number(component.y);
-    const selected = component.id === selectedComponentId ? " is-selected" : "";
-    const label = component.name || component.id;
-    const value = component.type === "diode"
-      ? (component.model || "Diode")
-      : engineering(component.value, meta[component.type].unit, 2);
-    svg += '<g class="symbol-group' + selected + '" data-component="' + esc(component.id) + '" transform="translate(' + x + ' ' + y + ')" tabindex="0" role="button" aria-label="Move or select ' + esc(label) + '">';
-    svg += '<line class="component-lead" x1="-58" y1="0" x2="-34" y2="0"/><line class="component-lead" x1="34" y1="0" x2="58" y2="0"/>';
-    if (component.type === "resistor") {
-      svg += '<path class="part" d="M-34 0h6l5 -12l10 24l10 -24l10 24l5 -12h6"/>';
-    } else if (component.type === "capacitor") {
-      svg += '<path class="part" d="M-7 -19v38 M7 -19v38"/>';
-    } else if (component.type === "inductor") {
-      svg += '<path class="part" d="M-34 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0"/>';
-    } else if (component.type === "diode") {
-      svg += '<path class="part" d="M-19 -15L8 0L-19 15Z M13 -18V18"/>';
-    } else if (component.type === "vsource" || component.type === "isource") {
-      svg += '<circle class="part" cx="0" cy="0" r="19"/>';
-      if (component.type === "vsource") {
-        svg += '<path class="source-mark" d="M-5 -7h10 M0 -12v10 M-5 8h10"/>';
-      } else {
-        svg += '<path class="source-mark" d="M0 10V-9 M-6 -3L0 -9L6 -3"/>';
-      }
-    } else if (component.type === "opamp") {
-      svg += '<path class="part" d="M-24 -28L31 0L-24 28Z"/><path class="source-mark" d="M-19 -13h9 M-14 -18v10 M-19 14h9"/><path class="component-lead" d="M-58 -15H-24 M-58 15H-24 M31 0H58"/>';
+  for(const component of components){
+    const x=Number(component.x),y=Number(component.y);
+    const selected=component.id===selectedComponentId?" is-selected":"";
+    const label=component.name||component.id;
+    const value=component.type==="diode"?(component.model||"Diode"):engineering(component.value,meta[component.type].unit,2);
+    svg+='<g class="symbol-group'+selected+'" data-component="'+esc(component.id)+'" transform="translate('+x+' '+y+')" tabindex="0" role="button" aria-label="Move or select '+esc(label)+'">';
+    if(component.type==="opamp"){
+      svg+='<path class="component-lead" d="M-58 -15H-24 M-58 15H-24 M31 0H58 M0 28V42"/>';
+    }else{
+      svg+='<line class="component-lead" x1="-58" y1="0" x2="-34" y2="0"/><line class="component-lead" x1="34" y1="0" x2="58" y2="0"/>';
     }
-    svg += '<text class="symbol-name" x="0" y="-43">' + esc(label) + '</text>';
-    svg += '<text class="symbol-value" x="0" y="43">' + esc(value) + '</text>';
-    for (const pin of ["n1", "n2"]) {
-      const tx = pin === "n1" ? -58 : 58;
-      const isPending = pendingTerminal?.componentId === component.id && pendingTerminal?.pin === pin;
-      svg += '<circle class="terminal' + (isPending ? ' is-pending' : '') + '" data-terminal="true" data-component="' + esc(component.id) + '" data-pin="' + pin + '" cx="' + tx + '" cy="0" r="6"><title>' + esc(pin + ' · node ' + String(component[pin] ?? "")) + '</title></circle>';
-      svg += '<text class="pin-label" x="' + tx + '" y="17">' + pin + '</text>';
+    if(component.type==="resistor")svg+='<path class="part" d="M-34 0h6l5 -12l10 24l10 -24l10 24l5 -12h6"/>';
+    else if(component.type==="capacitor")svg+='<path class="part" d="M-7 -19v38 M7 -19v38"/>';
+    else if(component.type==="inductor")svg+='<path class="part" d="M-34 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0"/>';
+    else if(component.type==="diode")svg+='<path class="part" d="M-19 -15L8 0L-19 15Z M13 -18V18"/>';
+    else if(component.type==="vsource"||component.type==="isource"){
+      svg+='<circle class="part" cx="0" cy="0" r="19"/>';
+      if(component.type==="vsource")svg+='<path class="source-mark" d="M-5 -7h10 M0 -12v10 M-5 8h10"/>';
+      else svg+='<path class="source-mark" d="M0 10V-9 M-6 -3L0 -9L6 -3"/>';
+    }else if(component.type==="opamp"){
+      svg+='<path class="part" d="M-24 -28L31 0L-24 28Z"/><path class="source-mark" d="M-19 -13h9 M-14 -18v10 M-19 14h9"/>';
     }
-    svg += '</g>';
+    svg+='<text class="symbol-name" x="0" y="-43">'+esc(label)+'</text>';
+    svg+='<text class="symbol-value" x="0" y="'+(component.type==="opamp"?65:43)+'">'+esc(value)+'</text>';
+    const pins=component.type==="opamp"?["nonInv","inv","n1","n2"]:["n1","n2"];
+    for(const pin of pins){
+      const pos=pinPosition(component,pin);
+      const tx=pos.x-x,ty=pos.y-y;
+      const isPending=pendingTerminal?.componentId===component.id&&pendingTerminal?.pin===pin;
+      const pinLabel=component.type==="opamp"?({nonInv:"+",inv:"−",n1:"OUT",n2:"REF"})[pin]:pin;
+      svg+='<circle class="terminal'+(isPending?' is-pending':'')+'" data-terminal="true" data-component="'+esc(component.id)+'" data-pin="'+pin+'" cx="'+tx+'" cy="'+ty+'" r="6"><title>'+esc(pin+' · node '+String(component[pin]??""))+'</title></circle>';
+      svg+='<text class="pin-label" x="'+tx+'" y="'+(ty+17)+'">'+pinLabel+'</text>';
+    }
+    svg+='</g>';
   }
-  svg += '</svg>';
-  $("schematic").innerHTML = svg;
-  $("schematic").setAttribute("aria-label", "Interactive schematic with " + components.length + " components and " + nodes.length + " electrical nets");
+  svg+='</svg>';
+  $("schematic").innerHTML=svg;
+  $("schematic").setAttribute("aria-label","Interactive schematic with "+components.length+" components and "+nodes.length+" electrical nets");
 }
+
 function addComponent(type, position = null) {
   const id = newId(type);
   const component = { id, name: id, type, n1: "VIN", n2: "0", value: meta[type].default };
