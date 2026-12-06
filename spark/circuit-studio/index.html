@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f3">
+  <meta name="description" content="SPARK Circuit Studio: describe, build, analyse and simulate electrical circuits.">
+  <title>Circuit Studio · SPARK</title>
+  <link rel="stylesheet" href="./studio.css">
+  <script type="module" src="./studio.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../" aria-label="Back to SPARK home"><span class="brand-mark">✳</span><span><b>SPARK<span>.</span></b><small>CIRCUIT STUDIO</small></span></a>
+    <div class="top-actions"><span class="local-pill"><i></i> RUNS LOCALLY</span><a class="back-link" href="../">← Back to the Engineer's Desk</a></div>
+  </header>
+  <main>
+    <section class="intro">
+      <div><div class="eyebrow">ENGINEERING WORKSPACE / 06</div><h1>Describe it.<br><em>Build it. Solve it.</em></h1><p>Turn a circuit description into an editable schematic, calculate its operating point, inspect AC behaviour and watch its response over time.</p></div>
+      <div class="intro-stamp"><span>SPICE-LITE</span><strong>R · L · C<br>DIODE · SOURCES</strong><small>EDUCATIONAL SIMULATION</small></div>
+    </section>
+
+    <section class="panel describe-panel">
+      <div class="panel-heading"><div><span class="step">01</span><div><h2>Describe your circuit</h2><p>Use ordinary language. Include values, source type and frequency when known.</p></div></div><span class="tag">TEXT → DRAFT</span></div>
+      <label class="sr-only" for="description">Circuit description</label>
+      <textarea id="description" rows="4" placeholder="Example: A 12 V AC source at 50 Hz feeds a 10 kΩ resistor, a 100 mH inductor, a 10 µF capacitor, a 1N4007 diode and a 1 kΩ load in series."></textarea>
+      <div class="action-row"><button class="button primary" id="buildFromText">Build from description ↗</button><button class="button secondary" id="loadExample">Load RLC + diode example</button><button class="text-button" id="clearDescription">Clear</button></div>
+      <div id="parseWarnings" class="notice" hidden></div>
+    </section>
+
+    <section class="work-grid">
+      <section class="panel components-panel">
+        <div class="panel-heading"><div><span class="step">02</span><div><h2>Component & connection editor</h2><p>Values use SI units with engineering prefixes, e.g. 10k, 100m, 10u.</p></div></div><span class="tag">EDITABLE NETLIST</span></div>
+        <div class="component-toolbar"><label for="newType">Add component</label><select id="newType"><option value="resistor">Resistor</option><option value="capacitor">Capacitor</option><option value="inductor">Inductor</option><option value="diode">Diode</option><option value="vsource">Voltage source</option><option value="isource">Current source</option></select><button class="button secondary small" id="addComponent">+ Add</button></div>
+        <div id="componentList" class="component-list"></div>
+        <div class="component-footer"><button class="text-button" id="saveCircuit">Save in this browser</button><button class="text-button" id="exportCircuit">Export JSON ↓</button><button class="text-button danger" id="resetCircuit">Reset circuit</button></div>
+      </section>
+
+      <section class="panel schematic-panel">
+        <div class="panel-heading"><div><span class="step">03</span><div><h2>Live schematic</h2><p>Connections are drawn from the node names in your netlist.</p></div></div><span class="tag">SCHEMATIC</span></div>
+        <div id="schematic" class="schematic" role="img" aria-label="Circuit schematic preview"></div>
+        <div class="schematic-key"><span><i class="key-wire"></i> Connection</span><span><i class="key-part"></i> Component</span><span>0 = Ground</span></div>
+        <div class="image-import">
+          <div><b>Have a circuit photograph?</b><p>Attach it as a visual reference, then confirm component values and wire connections in the editor.</p></div>
+          <label class="upload-button" for="circuitImage">Add image ↗</label><input id="circuitImage" type="file" accept="image/*" hidden>
+        </div>
+        <div id="imagePreview" class="image-preview" hidden><img id="previewImage" alt="Uploaded circuit reference"><div><strong id="imageName"></strong><small>Reference only — connections are not automatically recognised.</small><button class="text-button danger" id="removeImage">Remove image</button></div></div>
+      </section>
+    </section>
+
+    <section class="panel analysis-panel">
+      <div class="panel-heading"><div><span class="step">04</span><div><h2>Choose an analysis</h2><p>Run a DC operating point, a frequency sweep or a time-domain simulation.</p></div></div><span class="tag">SOLVER</span></div>
+      <div class="analysis-controls">
+        <div class="field"><label for="analysisMode">Analysis mode</label><select id="analysisMode"><option value="dc">DC operating point</option><option value="ac">AC frequency sweep</option><option value="transient">Transient simulation</option></select></div>
+        <div class="field ac-control" hidden><label for="startFrequency">Start frequency (Hz)</label><input id="startFrequency" type="number" min="0.01" value="10" step="any"></div>
+        <div class="field ac-control" hidden><label for="stopFrequency">Stop frequency (Hz)</label><input id="stopFrequency" type="number" min="0.01" value="100000" step="any"></div>
+        <div class="field ac-control" hidden><label for="frequencyPoints">Sweep points</label><input id="frequencyPoints" type="number" min="5" max="120" value="48"></div>
+        <div class="field transient-control" hidden><label for="duration">Duration (s)</label><input id="duration" type="number" min="0.000001" value="0.02" step="any"></div>
+        <div class="field transient-control" hidden><label for="timeStep">Time step (s)</label><input id="timeStep" type="number" min="0.000001" value="0.0001" step="any"></div>
+        <div class="field"><label for="outputComponent">Output across</label><select id="outputComponent"></select></div>
+        <button class="button primary run-button" id="runAnalysis">Run analysis ▶</button>
+      </div>
+      <p id="analysisError" class="error" role="alert" hidden></p>
+      <div id="analysisStatus" class="analysis-status">Ready. Edit the draft or load an example, then run an analysis.</div>
+    </section>
+
+    <section class="results-grid">
+      <section class="panel result-panel">
+        <div class="panel-heading"><div><span class="step">05</span><div><h2>Engineering results</h2><p>Signed voltage and current follow the component's n1 → n2 direction.</p></div></div></div>
+        <div id="summaryMetrics" class="summary-metrics"><div><span>OUTPUT VOLTAGE</span><strong>—</strong></div><div><span>OUTPUT CURRENT</span><strong>—</strong></div><div><span>OUTPUT POWER</span><strong>—</strong></div></div>
+        <div class="table-wrap"><table><thead id="resultHead"><tr><th>Item</th><th>Voltage</th><th>Current</th><th>Power</th></tr></thead><tbody id="resultRows"><tr><td colspan="4" class="empty">Run an analysis to see calculated values.</td></tr></tbody></table></div>
+        <div id="nodeResults" class="node-results"></div>
+      </section>
+      <section class="panel plot-panel">
+        <div class="panel-heading"><div><span class="step">06</span><div><h2>Simulation plot</h2><p id="plotCaption">Run an analysis to generate a plot.</p></div></div><span class="tag">LIVE DATA</span></div>
+        <div class="plot-wrap"><canvas id="plot" width="900" height="430" aria-label="Circuit simulation plot"></canvas></div>
+        <div class="plot-legend"><span><i></i><b id="plotLegend">Output voltage</b></span><small id="plotRange">No data yet</small></div>
+      </section>
+    </section>
+
+    <section class="disclaimer"><span>ⓘ</span><p><b>Engineering scope.</b> This is a browser-based educational solver using idealised components, modified nodal analysis, a Shockley diode model, small-signal AC analysis and backward-Euler transient integration. It is not a complete SPICE implementation, certified design software or a substitute for checking real hardware. Verify topology, source conventions, component models and units before relying on any result.</p></section>
+  </main>
+  <footer><span>✳ SPARK / CIRCUIT STUDIO</span><span>BUILT FOR CURIOSITY · NO ACCOUNT · NO TELEMETRY</span><a href="../">Back to SPARK ↑</a></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
