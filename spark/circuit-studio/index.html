@@ -14,7 +14,19 @@
     <a class="brand" href="../" aria-label="Back to SPARK home"><span class="brand-mark">✳</span><span><b>SPARK<span>.</span></b><small>CIRCUIT STUDIO</small></span></a>
     <div class="top-actions"><span class="local-pill"><i></i> RUNS LOCALLY</span><a class="back-link" href="../">← Back to the Engineer's Desk</a></div>
   </header>
-  <main>
+  <div class="studio-layout">
+    <aside class="studio-sidebar" aria-label="Circuit Studio navigation">
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="studio-nav">
+        <button class="studio-nav-item active" type="button" data-studio-page="overview" aria-current="page"><span>01</span><b>Overview</b><small>Describe & start</small></button>
+        <button class="studio-nav-item" type="button" data-studio-page="transistor"><span>02</span><b>Transistor lab</b><small>BJT bias & Q-point</small></button>
+        <button class="studio-nav-item" type="button" data-studio-page="builder"><span>03</span><b>Circuit builder</b><small>Parts & schematic</small></button>
+        <button class="studio-nav-item" type="button" data-studio-page="analysis"><span>04</span><b>Analysis</b><small>Run & inspect results</small></button>
+      </nav>
+      <div class="sidebar-foot"><i></i><b>LOCAL WORKSPACE</b><p>Your circuits stay in this browser unless you export them.</p></div>
+    </aside>
+    <main class="studio-main">
+    <div class="studio-page" data-studio-view="overview">
     <section class="intro">
       <div><div class="eyebrow">ENGINEERING WORKSPACE / 06</div><h1>Describe it.<br><em>Build it. Solve it.</em></h1><p>Turn circuit descriptions into editable schematics, analyse semiconductor operating points, inspect AC behaviour and simulate responses over time.</p></div>
       <div class="intro-stamp"><span>SPICE-LITE</span><strong>R · L · C<br>DIODE · BJT · OP-AMP</strong><small>EDUCATIONAL SIMULATION</small></div>
@@ -29,6 +41,9 @@
       <div id="tutorResults" class="tutor-results" hidden aria-live="polite"></div>
     </section>
 
+    </div>
+    <div class="studio-page" data-studio-view="transistor" hidden>
+    <div class="page-intro"><span class="eyebrow">DEVICE ANALYSIS / 02</span><h1>Transistor <em>lab.</em></h1><p>Establish a reliable DC operating point and inspect the assumptions behind the model.</p></div>
     <section class="panel bjt-panel">
       <div class="panel-heading"><div><span class="step">BJT</span><div><h2>Transistor bias & Q-point calculator</h2><p>Use the exact Thevenin-reduced voltage-divider method, or compare fixed and emitter-stabilised bias.</p></div></div><span class="tag">BJT ANALYSIS</span></div>
       <div class="bjt-controls">
@@ -61,6 +76,9 @@
       <p class="bjt-model-note">The worksheet uses a constant VBE and fixed-β approximation with a Thevenin equivalent. The circuit solver uses a nonlinear Ebers-Moll transistor model. The two methods are intentionally identified separately because real device curves and model parameters affect the simulated answer.</p>
     </section>
 
+    </div>
+    <div class="studio-page" data-studio-view="builder" hidden>
+    <div class="page-intro"><span class="eyebrow">CIRCUIT CONSTRUCTION / 03</span><h1>Build your <em>circuit.</em></h1><p>Organise components, edit their values and create the electrical connections the solver will use.</p></div>
     <section class="work-grid">
       <section class="panel components-panel">
         <div class="panel-heading"><div><span class="step">02</span><div><h2>Component & connection editor</h2><p>Values use SI units with engineering prefixes, e.g. 10k, 100m, 10u.</p></div></div><span class="tag">EDITABLE NETLIST</span></div>
@@ -94,6 +112,9 @@
       </section>
     </section>
 
+    </div>
+    <div class="studio-page" data-studio-view="analysis" hidden>
+    <div class="page-intro"><span class="eyebrow">SOLVER & MEASUREMENTS / 04</span><h1>Analyse & <em>verify.</em></h1><p>Choose a solver, run the circuit and review numerical results and plots together.</p></div>
     <section class="panel analysis-panel">
       <div class="panel-heading"><div><span class="step">04</span><div><h2>Choose an analysis</h2><p>Run a DC operating point, a frequency sweep or a time-domain simulation.</p></div></div><span class="tag">SOLVER</span></div>
       <div class="analysis-controls">
@@ -127,7 +148,9 @@
     </section>
 
     <section class="disclaimer"><span>ⓘ</span><p><b>Engineering scope.</b> This is a browser-based educational solver using modified nodal analysis, Shockley diode and Ebers-Moll BJT models, a finite-gain op-amp approximation, small-signal AC analysis and backward-Euler transient integration. The BJT model omits Early effect, junction capacitances, high-level injection, breakdown, self-heating and manufacturer-specific parameter cards. It is not a complete SPICE implementation or certified design software. Verify topology, source conventions, device models and units before relying on any result.</p></section>
+    </div>
   </main>
+  </div>
   <footer><span>✳ SPARK / CIRCUIT STUDIO</span><span>BUILT FOR CURIOSITY · NO ACCOUNT · NO TELEMETRY</span><a href="../">Back to SPARK ↑</a></footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
