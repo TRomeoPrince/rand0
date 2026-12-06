@@ -3,6 +3,7 @@ import {
   parseCircuitDescription, solveDC, solveAC, simulateTransient
 } from "./engine.mjs";
 import { analyzeRLCDescription } from "./tutor.mjs";
+import { DEFAULT_BJT, analyzeBJTCommonEmitterBias, generateBJTOutputCharacteristics } from "./bjt.mjs";
 import { layoutCircuit, connectTerminals, disconnectTerminal } from "./editor.mjs";
 
 const $ = id => document.getElementById(id);
@@ -24,7 +25,8 @@ const meta = {
   diode: { label: "DIODE", unit: "MODEL", expected: "", default: 0 },
   vsource: { label: "V SRC", unit: "V", expected: "v", default: 12 },
   isource: { label: "I SRC", unit: "A", expected: "a", default: 0.001 },
-  opamp: { label: "OPAMP", unit: "A/V", expected: "", default: 100000 }
+  opamp: { label: "OPAMP", unit: "A/V", expected: "", default: 100000 },
+  bjt: { label: "BJT", unit: "βF", expected: "", default: 100 }
 };
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 
@@ -52,7 +54,7 @@ function editableValue(component) {
   return String(Number((value / scale).toPrecision(6))) + prefix;
 }
 function newId(type) {
-  const prefix = ({ resistor: "R", capacitor: "C", inductor: "L", diode: "D", vsource: "V", isource: "I", opamp: "U" })[type];
+  const prefix = ({ resistor: "R", capacitor: "C", inductor: "L", diode: "D", vsource: "V", isource: "I", opamp: "U", bjt: "Q" })[type];
   let i = 1;
   while (circuit.components.some(component => component.id === prefix + i)) i++;
   return prefix + i;
@@ -79,6 +81,21 @@ function renderComponents() {
         ? '<input aria-label="Diode model" data-field="model" value="' + esc(component.model || "1N4007") + '"><small>MODEL</small>'
         : '<input aria-label="Component value in ' + info.unit + '" data-field="value" value="' + esc(editableValue(component)) + '" spellcheck="false"><small>' + info.unit + (component.type === "vsource" ? " PEAK IF AC" : "") + '</small>') +
       '</div><button class="remove" type="button" data-remove="' + esc(component.id) + '" aria-label="Remove ' + esc(component.name || component.id) + '">×</button>';
+    if (component.type === "bjt") {
+      component.betaF = Number(component.betaF ?? component.value ?? DEFAULT_BJT.betaF);
+      component.value = component.betaF;
+      const extra = document.createElement("div");
+      extra.className = "component-meta";
+      extra.style.cssText = "grid-column:2 / -1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:2px 0 0";
+      extra.innerHTML =
+        '<label>BASE NODE <input data-field="base" aria-label="Base node" value="' + esc(component.base || "BASE") + '" style="width:82px"></label>' +
+        '<label>TYPE <select data-field="polarity" aria-label="BJT polarity" style="padding:6px;border:1px solid #e1e8e0;border-radius:6px;background:#f8faf7;font-size:10px"><option value="NPN">NPN</option><option value="PNP">PNP</option></select></label>' +
+        '<label>IS (A) <input data-field="Is" aria-label="BJT saturation current" type="number" min="0" step="any" value="' + esc(component.Is ?? DEFAULT_BJT.Is) + '" style="width:105px"></label>' +
+        '<label>VT (V) <input data-field="Vt" aria-label="BJT thermal voltage" type="number" min="0" step="any" value="' + esc(component.Vt ?? DEFAULT_BJT.Vt) + '" style="width:88px"></label>' +
+        '<label>βR <input data-field="betaR" aria-label="Reverse current gain" type="number" min="0.01" step="any" value="' + esc(component.betaR ?? DEFAULT_BJT.betaR) + '" style="width:65px"></label>';
+      extra.querySelector('[data-field="polarity"]').value = component.polarity || "NPN";
+      row.append(extra);
+    }
     if (component.type === "opamp") {
       const extra = document.createElement("div");
       extra.className = "component-meta";
@@ -124,6 +141,11 @@ function renderSchematic() {
   const components = circuit.components;
   const terminalsByNode = new Map();
   const pinPosition = (component,pin) => {
+    if(component.type==="bjt"){
+      if(pin==="base")return {x:Number(component.x)-58,y:Number(component.y)};
+      if(pin==="n1")return {x:Number(component.x)+58,y:Number(component.y)-18};
+      if(pin==="n2")return {x:Number(component.x)+58,y:Number(component.y)+18};
+    }
     if(component.type==="opamp"){
       if(pin==="nonInv")return {x:Number(component.x)-58,y:Number(component.y)-15};
       if(pin==="inv")return {x:Number(component.x)-58,y:Number(component.y)+15};
@@ -133,7 +155,7 @@ function renderSchematic() {
     return {x:Number(component.x)+(pin==="n1"?-58:58),y:Number(component.y)};
   };
   for (const component of components) {
-    const pins=component.type==="opamp"?["n1","n2","nonInv","inv"]:["n1","n2"];
+    const pins=component.type==="opamp"?["n1","n2","nonInv","inv"]:component.type==="bjt"?["base","n1","n2"]:["n1","n2"];
     for (const pin of pins) {
       const node=String(component[pin]??"");
       if(!terminalsByNode.has(node))terminalsByNode.set(node,[]);
@@ -168,6 +190,8 @@ function renderSchematic() {
     svg+='<g class="symbol-group'+selected+'" data-component="'+esc(component.id)+'" transform="translate('+x+' '+y+')" tabindex="0" role="button" aria-label="Move or select '+esc(label)+'">';
     if(component.type==="opamp"){
       svg+='<path class="component-lead" d="M-58 -15H-24 M-58 15H-24 M31 0H58 M0 28V42"/>';
+    }else if(component.type==="bjt"){
+      svg+='<path class="component-lead" d="M-58 0H-15 M15 -18L58 -18 M15 18L58 18"/>';
     }else{
       svg+='<line class="component-lead" x1="-58" y1="0" x2="-34" y2="0"/><line class="component-lead" x1="34" y1="0" x2="58" y2="0"/>';
     }
@@ -181,15 +205,18 @@ function renderSchematic() {
       else svg+='<path class="source-mark" d="M0 10V-9 M-6 -3L0 -9L6 -3"/>';
     }else if(component.type==="opamp"){
       svg+='<path class="part" d="M-24 -28L31 0L-24 28Z"/><path class="source-mark" d="M-19 -13h9 M-14 -18v10 M-19 14h9"/>';
+    }else if(component.type==="bjt"){
+      svg+='<circle class="part" cx="0" cy="0" r="31"/><path class="part" d="M-14 -23V23 M-58 0H-14 M-14 -12L18 -27 M-14 12L18 27"/>';
+      svg+='<path class="source-mark" d="M18 27L7 24 M18 27L15 16"/>';
     }
     svg+='<text class="symbol-name" x="0" y="-43">'+esc(label)+'</text>';
-    svg+='<text class="symbol-value" x="0" y="'+(component.type==="opamp"?65:43)+'">'+esc(value)+'</text>';
+    svg+='<text class="symbol-value" x="0" y="'+(component.type==="opamp"?65:component.type==="bjt"?58:43)+'">'+esc(value)+'</text>';
     const pins=component.type==="opamp"?["nonInv","inv","n1","n2"]:["n1","n2"];
     for(const pin of pins){
       const pos=pinPosition(component,pin);
       const tx=pos.x-x,ty=pos.y-y;
       const isPending=pendingTerminal?.componentId===component.id&&pendingTerminal?.pin===pin;
-      const pinLabel=component.type==="opamp"?({nonInv:"+",inv:"−",n1:"OUT",n2:"REF"})[pin]:pin;
+      const pinLabel=component.type==="opamp"?({nonInv:"+",inv:"−",n1:"OUT",n2:"REF"})[pin]:component.type==="bjt"?({base:"B",n1:"C",n2:"E"})[pin]:pin;
       svg+='<circle class="terminal'+(isPending?' is-pending':'')+'" data-terminal="true" data-component="'+esc(component.id)+'" data-pin="'+pin+'" cx="'+tx+'" cy="'+ty+'" r="6"><title>'+esc(pin+' · node '+String(component[pin]??""))+'</title></circle>';
       svg+='<text class="pin-label" x="'+tx+'" y="'+(ty+17)+'">'+pinLabel+'</text>';
     }
@@ -207,6 +234,7 @@ function addComponent(type, position = null) {
   if (type === "vsource") Object.assign(component, { waveform: "dc", frequency: 50, phase: 0, offset: 0, dc: 12 });
   if (type === "isource") Object.assign(component, { waveform: "dc", frequency: 50, phase: 0, offset: 0 });
   if (type === "opamp") Object.assign(component, { n1: "VOUT", n2: "0", nonInv: "VIN", inv: "0", gain: 100000 });
+  if (type === "bjt") Object.assign(component, { n1: "COLLECTOR", base: "BASE", n2: "EMITTER", polarity: "NPN", betaF: 100, betaR: 1, Is: DEFAULT_BJT.Is, Vt: DEFAULT_BJT.Vt, gmin: DEFAULT_BJT.gmin, value: 100 });
   if (position && Number.isFinite(position.x) && Number.isFinite(position.y)) {
     component.x = Math.max(90, Math.round(position.x / 20) * 20);
     component.y = Math.max(130, Math.round(position.y / 20) * 20);
@@ -389,9 +417,16 @@ $("componentList").addEventListener("change", event => {
     if (field === "value") {
       component.value = parseEngineeringValue(input.value, meta[component.type].expected);
       if (component.type === "opamp") component.gain = component.value;
+      if (component.type === "bjt") component.betaF = component.value;
       if (component.type === "vsource" && component.waveform === "dc") component.dc = component.value;
     }
     else if (field === "frequency") component.frequency = Number(input.value);
+    else if (field === "Is" || field === "Vt" || field === "betaR") {
+      component[field] = Number(input.value);
+      if (!(component[field] > 0 && Number.isFinite(component[field]))) throw new RangeError(field + " must be a positive finite number.");
+    }
+    else if (field === "polarity") component.polarity = input.value;
+    else if (field === "base") component.base = input.value.trim().toUpperCase();
     else if (field === "name") component.name = input.value.trim() || component.id;
     else if (field === "waveform") {
       component.waveform = input.value;
